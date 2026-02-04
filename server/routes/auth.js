@@ -12,6 +12,7 @@ const generateToken = (id) => {
 // @access  Public
 router.post('/register', async (req, res) => {
     const { name, email, password, role } = req.body;
+    console.log(`Registration attempt for: ${email}`);
 
     try {
         const userExists = await User.findOne({ email });
