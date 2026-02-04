@@ -42,8 +42,9 @@ const AISymptomCheck = () => {
         setError(null);
         setResult(null);
         try {
+            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
             const { data } = await axios.post(
-                'http://localhost:5000/api/ai/predict',
+                `${API_URL}/ai/predict`,
                 { symptoms: selectedSymptoms },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -108,8 +109,8 @@ const AISymptomCheck = () => {
                                             key={s}
                                             onClick={() => toggleSymptom(s)}
                                             className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all text-left ${selectedSymptoms.includes(s)
-                                                    ? 'bg-blue-600/10 border-blue-500 text-blue-400'
-                                                    : 'bg-slate-900/50 border-white/5 text-slate-400 hover:border-white/20'
+                                                ? 'bg-blue-600/10 border-blue-500 text-blue-400'
+                                                : 'bg-slate-900/50 border-white/5 text-slate-400 hover:border-white/20'
                                                 }`}
                                         >
                                             <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all ${selectedSymptoms.includes(s) ? 'bg-blue-600 border-blue-500' : 'bg-transparent border-white/20'
@@ -222,8 +223,8 @@ const AISymptomCheck = () => {
                                                 key={tab.id}
                                                 onClick={() => setActiveTab(tab.id)}
                                                 className={`flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs transition-all ${activeTab === tab.id
-                                                        ? `${tab.color} text-white shadow-xl`
-                                                        : 'bg-slate-800/50 text-slate-400 hover:bg-slate-800'
+                                                    ? `${tab.color} text-white shadow-xl`
+                                                    : 'bg-slate-800/50 text-slate-400 hover:bg-slate-800'
                                                     }`}
                                             >
                                                 <tab.icon className="w-4 h-4" />

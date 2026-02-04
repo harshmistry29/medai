@@ -30,8 +30,9 @@ const MediBot = () => {
         setLoading(true);
 
         try {
+            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
             const { data } = await axios.post(
-                'http://localhost:5000/api/ai/chat',
+                `${API_URL}/ai/chat`,
                 { message: input },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -74,8 +75,8 @@ const MediBot = () => {
                         {messages.map((m, i) => (
                             <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                                 <div className={`max-w-[85%] p-4 rounded-2xl text-sm ${m.role === 'user'
-                                        ? 'bg-blue-600 text-white rounded-tr-none'
-                                        : 'bg-slate-800 text-slate-300 rounded-tl-none'
+                                    ? 'bg-blue-600 text-white rounded-tr-none'
+                                    : 'bg-slate-800 text-slate-300 rounded-tl-none'
                                     }`}>
                                     {m.text}
                                 </div>

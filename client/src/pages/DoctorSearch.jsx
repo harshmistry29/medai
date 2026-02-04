@@ -16,7 +16,8 @@ const DoctorSearch = () => {
     useEffect(() => {
         const fetchDoctors = async () => {
             try {
-                const { data } = await axios.get('http://localhost:5000/api/doctors');
+                const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+                const { data } = await axios.get(`${API_URL}/doctors`);
                 setDoctors(data);
             } catch (error) {
                 console.error('Error fetching doctors:', error);
@@ -30,8 +31,9 @@ const DoctorSearch = () => {
     const handleBookAppointment = async () => {
         if (!bookingDate || !bookingSlot) return;
         try {
+            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
             await axios.post(
-                'http://localhost:5000/api/appointments',
+                `${API_URL}/appointments`,
                 {
                     doctorId: selectedDoctor._id,
                     date: bookingDate,
@@ -167,8 +169,8 @@ const DoctorSearch = () => {
                                                     key={slot}
                                                     onClick={() => setBookingSlot(slot)}
                                                     className={`py-2 rounded-xl text-sm font-medium border transition-all ${bookingSlot === slot
-                                                            ? 'bg-blue-600 border-blue-600 text-white'
-                                                            : 'bg-slate-800 border-white/5 text-slate-400 hover:border-blue-500/50'
+                                                        ? 'bg-blue-600 border-blue-600 text-white'
+                                                        : 'bg-slate-800 border-white/5 text-slate-400 hover:border-blue-500/50'
                                                         }`}
                                                 >
                                                     {slot}

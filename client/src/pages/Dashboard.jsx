@@ -15,7 +15,8 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchAppointments = async () => {
             try {
-                const { data } = await axios.get('http://localhost:5000/api/appointments', {
+                const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+                const { data } = await axios.get(`${API_URL}/appointments`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 setAppointments(data);
@@ -30,7 +31,8 @@ const Dashboard = () => {
 
     const handleUpdateStatus = async (id, status) => {
         try {
-            await axios.put(`http://localhost:5000/api/appointments/${id}/status`,
+            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+            await axios.put(`${API_URL}/appointments/${id}/status`,
                 { status },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -114,7 +116,7 @@ const Dashboard = () => {
 
                                                     <div className="flex items-center flex-wrap gap-3">
                                                         <span className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider ${app.status === 'scheduled' ? 'bg-blue-500/10 text-blue-400' :
-                                                                app.status === 'completed' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-700 text-slate-400'
+                                                            app.status === 'completed' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-slate-700 text-slate-400'
                                                             }`}>
                                                             {app.status}
                                                         </span>
