@@ -7,6 +7,7 @@ import AISymptomCheck from './pages/AISymptomCheck';
 import DoctorSearch from './pages/DoctorSearch';
 import Dashboard from './pages/Dashboard';
 import Wellness from './pages/Wellness';
+import MediBot from './components/MediBot';
 import useStore from './store/useStore';
 
 const App = () => {
