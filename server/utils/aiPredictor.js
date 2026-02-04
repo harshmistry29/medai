@@ -18,11 +18,11 @@ const getPrediction = async (symptoms) => {
             reject(new Error(`AI Engine failed to start: ${err.message}`));
         });
 
-        // Set a safety timeout
+        // Set a safety timeout - increased for production loads
         const timeout = setTimeout(() => {
             pythonProcess.kill();
-            reject(new Error('AI Engine timed out after 10 seconds'));
-        }, 10000);
+            reject(new Error('AI Engine timed out after 20 seconds. This usually happens on first load or slow server CPU. Please try again in a few seconds.'));
+        }, 20000);
 
         pythonProcess.stdout.on('data', (data) => {
             dataString += data.toString();

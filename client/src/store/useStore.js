@@ -12,6 +12,10 @@ const useStore = create((set, get) => ({
     login: async (email, password) => {
         set({ loading: true, error: null });
         try {
+            // Explicitly clear stale data before login
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+
             const { data } = await axios.post(`${API_URL}/auth/login`, { email, password });
             localStorage.setItem('user', JSON.stringify(data));
             localStorage.setItem('token', data.token);
@@ -34,9 +38,9 @@ const useStore = create((set, get) => ({
     },
 
     logout: () => {
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
+        localStorage.clear(); // Complete wipe for safety
         set({ user: null, token: null });
+        window.location.href = '/login'; // Hard redirect to clear any mem state
     },
 
     checkAuth: () => {
