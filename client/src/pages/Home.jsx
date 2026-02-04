@@ -28,7 +28,7 @@ const Home = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-slate-950 text-slate-200 selection:bg-blue-500/30">
+        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 transition-colors duration-300">
             <Navbar />
             <Hero />
 
@@ -36,18 +36,18 @@ const Home = () => {
             <section className="py-24 px-6 relative">
                 <div className="max-w-7xl mx-auto">
                     <div className="text-center mb-16">
-                        <h2 className="text-4xl font-bold text-white mb-4">Everything you need for your health</h2>
-                        <p className="text-slate-400 max-w-2xl mx-auto">MedAI brings the latest technology to your fingertips, ensuring you get the best healthcare experience.</p>
+                        <h2 className="text-4xl font-bold text-[var(--text-main)] mb-4">Everything you need for your health</h2>
+                        <p className="text-[var(--text-muted)] max-w-2xl mx-auto">MedAI brings the latest technology to your fingertips, ensuring you get the best healthcare experience.</p>
                     </div>
 
                     <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
                         {features.map((f, i) => (
-                            <div key={i} className="p-8 rounded-3xl bg-slate-900/50 border border-white/5 hover:border-blue-500/30 transition-all group">
-                                <div className="mb-6 inline-block p-4 rounded-2xl bg-slate-800 group-hover:bg-blue-600/10 transition-colors">
+                            <div key={i} className="p-8 rounded-3xl bg-[var(--bg-card)] border border-white/5 hover:border-[var(--accent)]/30 transition-all group">
+                                <div className="mb-6 inline-block p-4 rounded-2xl bg-[var(--bg-accent)] group-hover:bg-[var(--accent)]/10 transition-colors">
                                     {f.icon}
                                 </div>
-                                <h3 className="text-xl font-bold text-white mb-3">{f.title}</h3>
-                                <p className="text-slate-400 leading-relaxed">{f.desc}</p>
+                                <h3 className="text-xl font-bold text-[var(--text-main)] mb-3">{f.title}</h3>
+                                <p className="text-[var(--text-muted)] leading-relaxed">{f.desc}</p>
                             </div>
                         ))}
                     </div>
@@ -55,17 +55,17 @@ const Home = () => {
             </section>
 
             {/* Footer */}
-            <footer className="py-12 px-6 border-t border-white/5 bg-slate-950">
+            <footer className="py-12 px-6 border-t border-[var(--bg-accent)] bg-[var(--bg-page)] transition-colors duration-300">
                 <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
                     <div className="flex items-center gap-2">
-                        <span className="text-2xl font-bold text-white tracking-tight">Med<span className="text-blue-500">AI</span></span>
+                        <span className="text-2xl font-bold text-[var(--text-main)] tracking-tight">Med<span className="text-[var(--accent)]">AI</span></span>
                     </div>
-                    <div className="flex gap-8 text-slate-500 text-sm">
-                        <a href="#" className="hover:text-white transition-colors">Terms</a>
-                        <a href="#" className="hover:text-white transition-colors">Privacy</a>
-                        <a href="#" className="hover:text-white transition-colors">Support</a>
+                    <div className="flex gap-8 text-[var(--text-muted)] text-sm">
+                        <a href="#" className="hover:text-[var(--text-main)] transition-colors">Terms</a>
+                        <a href="#" className="hover:text-[var(--text-main)] transition-colors">Privacy</a>
+                        <a href="#" className="hover:text-[var(--text-main)] transition-colors">Support</a>
                     </div>
-                    <p className="text-slate-500 text-sm">&copy; 2026 MedAI Tech. All rights reserved.</p>
+                    <p className="text-[var(--text-muted)] text-sm">&copy; 2026 MedAI Tech. All rights reserved.</p>
                 </div>
             </footer>
         </div>

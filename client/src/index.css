@@ -4,22 +4,89 @@
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
-  color-scheme: dark;
-  background-color: #020617;
-  /* Slate-950 */
-  color: #f8fafc;
-  /* Slate-50 */
-
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-smoothing: grayscale;
+
+  /* Default Theme: Midnight Navy */
+  --bg-page: #020617;
+  --bg-card: #0F172A;
+  --bg-accent: #1E293B;
+  --text-main: #f8fafc;
+  --text-muted: #64748B;
+  --accent: #3B82F6;
+}
+
+.theme-corporate {
+  --bg-page: #F1F5F9;
+  --bg-card: #FFFFFF;
+  --bg-accent: #CBD5E1;
+  --text-main: #0F172A;
+  --text-muted: #475569;
+  --accent: #2563EB;
+}
+
+.theme-midnight {
+  --bg-page: #020617;
+  --bg-card: #020D1F;
+  --bg-accent: #0F172A;
+  --text-main: #F8FAFC;
+  --text-muted: #64748B;
+  --accent: #3B82F6;
+}
+
+.theme-noir {
+  --bg-page: #0B0B0B;
+  --bg-card: #1C1C1C;
+  --bg-accent: #3D3D3D;
+  --text-main: #F5E6B2;
+  --text-muted: #C9A24D;
+  --accent: #C9A24D;
+}
+
+.theme-cloud {
+  --bg-page: #F6F8FB;
+  --bg-card: #FFFFFF;
+  --bg-accent: #E4ECF7;
+  --text-main: #8FA3CC;
+  --text-muted: #B7C6E3;
+  --accent: #2563EB;
+}
+
+.theme-forest {
+  --bg-page: #1E2D2F;
+  --bg-card: #3A5A40;
+  --bg-accent: #A3B18A;
+  --text-main: #F2E8CF;
+  --text-muted: #DAD7CD;
+  --accent: #A3B18A;
+}
+
+.theme-arctic {
+  --bg-page: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-accent: #E2E8F0;
+  --text-main: #1E40AF;
+  --text-muted: #64748B;
+  --accent: #1E40AF;
+}
+
+.theme-neutral {
+  --bg-page: #FFFFFF;
+  --bg-card: #FAFAFA;
+  --bg-accent: #E5E5E5;
+  --text-main: #262626;
+  --text-muted: #A3A3A3;
+  --accent: #404040;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 #root {

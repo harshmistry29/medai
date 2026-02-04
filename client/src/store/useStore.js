@@ -42,9 +42,22 @@ const useStore = create((set, get) => ({
     checkAuth: () => {
         const user = JSON.parse(localStorage.getItem('user'));
         const token = localStorage.getItem('token');
+        const theme = localStorage.getItem('theme') || 'midnight';
+
+        // Apply theme to document
+        document.documentElement.className = `theme-${theme}`;
+
         if (user && token) {
-            set({ user, token });
+            set({ user, token, theme });
+        } else {
+            set({ theme });
         }
+    },
+
+    setTheme: (theme) => {
+        localStorage.setItem('theme', theme);
+        document.documentElement.className = `theme-${theme}`;
+        set({ theme });
     }
 }));
 
