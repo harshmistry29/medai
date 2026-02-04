@@ -42,11 +42,13 @@ const authRoutes = require('./routes/auth');
 const doctorRoutes = require('./routes/doctors');
 const appointmentRoutes = require('./routes/appointments');
 const aiRoutes = require('./routes/ai');
+const wellnessRoutes = require('./routes/wellness');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/doctors', doctorRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/wellness', wellnessRoutes);
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);

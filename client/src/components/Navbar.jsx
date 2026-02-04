@@ -25,6 +25,7 @@ const Navbar = () => {
                 <div className="hidden md:flex items-center gap-8">
                     <Link to="/doctors" className="text-slate-300 hover:text-white transition-colors">Find Doctors</Link>
                     <Link to="/ai-check" className="text-slate-300 hover:text-white transition-colors">AI Symptom Check</Link>
+                    <Link to="/wellness" className="text-slate-300 hover:text-white transition-colors">Wellness</Link>
                     <Link to="/dashboard" className="text-slate-300 hover:text-white transition-colors">Dashboard</Link>
                 </div>
 

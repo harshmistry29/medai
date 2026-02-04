@@ -6,7 +6,7 @@ import Register from './pages/Register';
 import AISymptomCheck from './pages/AISymptomCheck';
 import DoctorSearch from './pages/DoctorSearch';
 import Dashboard from './pages/Dashboard';
-import MediBot from './components/MediBot';
+import Wellness from './pages/Wellness';
 import useStore from './store/useStore';
 
 const App = () => {
@@ -25,6 +25,7 @@ const App = () => {
         <Route path="/ai-check" element={user ? <AISymptomCheck /> : <Navigate to="/login" />} />
         <Route path="/doctors" element={user ? <DoctorSearch /> : <Navigate to="/login" />} />
         <Route path="/dashboard" element={user ? <Dashboard /> : <Navigate to="/login" />} />
+        <Route path="/wellness" element={user ? <Wellness /> : <Navigate to="/login" />} />
       </Routes>
       {user && <MediBot />}
     </Router>
