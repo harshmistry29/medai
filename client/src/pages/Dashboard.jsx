@@ -55,7 +55,6 @@ const Dashboard = () => {
     ];
 
     return (
-    return (
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 transition-colors duration-300">
             <Navbar />
 
