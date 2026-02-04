@@ -4,25 +4,40 @@ const fs = require('fs');
 
 const getPrediction = async (symptoms) => {
     return new Promise((resolve, reject) => {
-        const pythonProcess = spawn('python', [
-            path.join(__dirname, 'predict_bridge.py'),
-            symptoms.join(',')
-        ]);
+        const scriptPath = path.join(__dirname, 'predict_bridge.py');
+        const symptomList = symptoms.join(',');
+
+        // Try 'python3' as fallback if 'python' fails, common on Linux/Cloud hosts
+        let pythonCmd = 'python';
+        if (process.platform !== 'win32') {
+            pythonCmd = 'python3';
+        }
+
+        console.log(`AI Engine: Spawning ${pythonCmd} for symptoms: ${symptomList}`);
+
+        let pythonProcess;
+        try {
+            pythonProcess = spawn(pythonCmd, [scriptPath, symptomList]);
+        } catch (e) {
+            return reject(new Error(`Failed to spawn AI process: ${e.message}`));
+        }
 
         let dataString = '';
         let errorString = '';
 
         // Handle process startup error
         pythonProcess.on('error', (err) => {
-            console.error('Failed to start Python process:', err);
-            reject(new Error(`AI Engine failed to start: ${err.message}`));
+            console.error('AI Process Error:', err);
+            // If 'python' failed on linux, try 'python3' or vice versa could be added here
+            // but for now we rely on the initial check
+            reject(new Error(`AI Engine failed to start (${pythonCmd}): ${err.message}`));
         });
 
-        // Set a safety timeout - increased for production loads
+        // Set a generous safety timeout for slow serverless/container cold starts
         const timeout = setTimeout(() => {
-            pythonProcess.kill();
-            reject(new Error('AI Engine timed out after 20 seconds. This usually happens on first load or slow server CPU. Please try again in a few seconds.'));
-        }, 20000);
+            if (pythonProcess) pythonProcess.kill();
+            reject(new Error('AI Engine took too long (>60s). This usually happens when the server is waking up or under high load. Please retry in 10 seconds.'));
+        }, 60000);
 
         pythonProcess.stdout.on('data', (data) => {
             dataString += data.toString();
@@ -30,18 +45,25 @@ const getPrediction = async (symptoms) => {
 
         pythonProcess.stderr.on('data', (data) => {
             errorString += data.toString();
-            console.error(`Python Error: ${data.toString()}`);
+            console.warn(`AI Engine Warning/Error: ${data.toString()}`);
         });
 
         pythonProcess.on('close', (code) => {
             clearTimeout(timeout);
             try {
                 if (!dataString) {
-                    throw new Error(errorString || 'No output from AI engine');
+                    const cleanError = errorString.split('\n').filter(l => !l.toLowerCase().includes('userwarning')).join(' ');
+                    throw new Error(cleanError || `AI process exited with code ${code} and no output`);
                 }
-                const result = JSON.parse(dataString);
+
+                // Extract JSON if there's any pre-output noise
+                const jsonMatch = dataString.match(/\{.*\}/s);
+                if (!jsonMatch) {
+                    throw new Error("AI engine did not return valid JSON. Output: " + dataString.substring(0, 100));
+                }
+
+                const result = JSON.parse(jsonMatch[0]);
                 if (result.success) {
-                    // Enrich with local JSON data
                     const medicalDataPath = path.join(__dirname, '..', 'data', 'medical_info.json');
                     const medicalData = JSON.parse(fs.readFileSync(medicalDataPath, 'utf8'));
 
@@ -63,18 +85,19 @@ const getPrediction = async (symptoms) => {
                         resolve({
                             success: true,
                             prediction: result.disease,
-                            description: "Condition detected, but no detailed clinical data is available in the local repository.",
-                            precautions: ["Consult a medical professional"],
+                            description: "Condition detected, but detailed clinical data is missing from the current database version.",
+                            precautions: ["Consult a medical professional for advice"],
                             medications: [],
                             diets: [],
                             workouts: []
                         });
                     }
                 } else {
-                    reject(new Error(result.error));
+                    reject(new Error(result.error || 'AI Prediction failed internally'));
                 }
             } catch (err) {
-                reject(new Error("AI Analysis Engine Failure: " + err.message));
+                console.error('AI Enrichment Error:', err.message);
+                reject(new Error("Diagnostic System Desync: " + err.message));
             }
         });
     });
