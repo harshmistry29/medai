@@ -11,6 +11,18 @@ router.post('/', protect, restrictTo('patient'), async (req, res) => {
     const { doctorId, date, slot } = req.body;
 
     try {
+        // 1. Check if doctor already has an appointment at this time
+        const slotTaken = await Appointment.findOne({ doctorId, date, slot, status: { $ne: 'cancelled' } });
+        if (slotTaken) {
+            return res.status(400).json({ message: 'This slot is already booked for this doctor.' });
+        }
+
+        // 2. Check if patient already has an appointment at this time
+        const patientBusy = await Appointment.findOne({ patientId: req.user._id, date, slot, status: { $ne: 'cancelled' } });
+        if (patientBusy) {
+            return res.status(400).json({ message: 'You already have an appointment scheduled for this time.' });
+        }
+
         const appointment = await Appointment.create({
             patientId: req.user._id,
             doctorId,

@@ -7,6 +7,8 @@ const generateToken = (id) => {
     return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
 };
 
+const Doctor = require('../models/Doctor');
+
 // @desc    Register a new user
 // @route   POST /api/auth/register
 // @access  Public
@@ -29,6 +31,18 @@ router.post('/register', async (req, res) => {
         });
 
         if (user) {
+            // If user is a doctor, create a default doctor profile
+            if (user.role === 'doctor') {
+                await Doctor.create({
+                    userId: user._id,
+                    specialty: 'General Practice', // Default
+                    fees: 100, // Default
+                    location: 'Remote', // Default
+                    isApproved: true, // Auto-approve for now as per user request to show up
+                    experience: 5
+                });
+            }
+
             res.status(201).json({
                 _id: user._id,
                 name: user.name,

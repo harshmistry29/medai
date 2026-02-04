@@ -3,7 +3,7 @@ import Navbar from '../components/Navbar';
 import axios from 'axios';
 import {
     Calendar, Clock, User, FileText, CheckCircle,
-    XCircle, Video, TrendingUp, Users, DollarSign
+    XCircle, Video, TrendingUp, Users, DollarSign, Activity
 } from 'lucide-react';
 import useStore from '../store/useStore';
 
@@ -58,7 +58,7 @@ const Dashboard = () => {
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 transition-colors duration-300">
             <Navbar />
 
-            <main className="pt-32 pb-20 px-4 md:px-8 max-w-[1400px] mx-auto">
+            <main className="pt-48 pb-20 px-4 md:px-8 max-w-[1400px] mx-auto">
                 {/* Header Section */}
                 <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
                     <div>
@@ -89,21 +89,23 @@ const Dashboard = () => {
                     </div>
                 </header>
 
-                {/* Bento Grid Layout */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 lg:grid-rows-4 gap-6 h-auto lg:h-[900px]">
+                {/* Optimized Bento Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
-                    {/* Main Appointments Card - Large */}
-                    <article className="lg:col-span-2 lg:row-span-3 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
+                    {/* Primary Focus: Appointments (Large) */}
+                    <article className="lg:col-span-2 lg:row-span-2 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group min-h-[500px]">
                         <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--accent)]/5 rounded-full -mr-32 -mt-32 blur-3xl group-hover:bg-[var(--accent)]/10 transition-colors"></div>
 
                         <div className="relative z-10 h-full flex flex-col">
                             <div className="flex justify-between items-center mb-8">
                                 <h2 className="text-2xl font-black flex items-center gap-3">
-                                    <Calendar className="w-6 h-6 text-[var(--accent)]" />
-                                    Upcoming Consultations
+                                    <div className="p-2 bg-[var(--accent)]/10 rounded-xl text-[var(--accent)]">
+                                        <Calendar className="w-6 h-6" />
+                                    </div>
+                                    Consultations
                                 </h2>
-                                <button className="px-4 py-2 bg-[var(--bg-accent)]/50 hover:bg-[var(--accent)] hover:text-white rounded-xl text-xs font-bold transition-all">
-                                    SEE ALL
+                                <button className="px-5 py-2.5 bg-[var(--bg-accent)]/40 hover:bg-[var(--accent)] hover:text-white rounded-xl text-[0.65rem] font-black uppercase tracking-widest transition-all">
+                                    Full Schedule
                                 </button>
                             </div>
 
@@ -112,37 +114,37 @@ const Dashboard = () => {
                                     [1, 2, 3].map(i => <div key={i} className="h-24 bg-[var(--bg-accent)]/20 animate-pulse rounded-3xl" />)
                                 ) : appointments.length === 0 ? (
                                     <div className="h-full flex flex-col items-center justify-center text-center pb-12">
-                                        <div className="w-20 h-20 bg-[var(--bg-accent)]/30 rounded-full flex items-center justify-center mb-4">
-                                            <Calendar className="w-8 h-8 text-[var(--text-muted)]" />
+                                        <div className="w-24 h-24 bg-[var(--bg-accent)]/30 rounded-[2rem] flex items-center justify-center mb-6">
+                                            <Calendar className="w-10 h-10 text-[var(--text-muted)]" />
                                         </div>
-                                        <p className="text-[var(--text-muted)] font-medium">Your schedule is clear for today.</p>
+                                        <p className="text-[var(--text-muted)] font-bold text-lg">No sessions today.</p>
                                     </div>
                                 ) : (
                                     appointments.map((app) => (
-                                        <div key={app._id} className="p-5 bg-[var(--bg-accent)]/20 border border-[var(--text-muted)]/5 rounded-3xl hover:border-[var(--accent)]/30 transition-all flex items-center justify-between group/item">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-14 h-14 rounded-2xl bg-[var(--bg-card)] overflow-hidden border border-[var(--text-muted)]/10">
+                                        <div key={app._id} className="p-6 bg-[var(--bg-accent)]/20 border border-[var(--text-muted)]/5 rounded-[2rem] hover:border-[var(--accent)]/30 transition-all flex items-center justify-between group/item">
+                                            <div className="flex items-center gap-5">
+                                                <div className="w-16 h-16 rounded-2xl bg-[var(--bg-card)] overflow-hidden border border-[var(--text-muted)]/10 shadow-sm relative group-hover/item:scale-105 transition-transform">
                                                     <img src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.role === 'patient' ? app.doctorId?.userId?.name : app.patientId?.name}`} alt="" />
                                                 </div>
                                                 <div>
-                                                    <h4 className="font-black text-[var(--text-main)]">
+                                                    <h4 className="font-black text-lg text-[var(--text-main)]">
                                                         {user?.role === 'patient' ? `Dr. ${app.doctorId?.userId?.name}` : app.patientId?.name}
                                                     </h4>
-                                                    <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] mt-1 font-bold uppercase tracking-tight">
-                                                        <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {app.slot}</span>
-                                                        <span className="w-1 h-1 bg-[var(--text-muted)] rounded-full"></span>
+                                                    <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] mt-1.5 font-black uppercase tracking-widest opacity-70">
+                                                        <span className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-[var(--accent)]" /> {app.slot}</span>
+                                                        <span className="w-1.5 h-1.5 bg-[var(--text-muted)]/20 rounded-full"></span>
                                                         <span>{new Date(app.date).toLocaleDateString()}</span>
                                                     </div>
                                                 </div>
                                             </div>
-                                            <div className="flex gap-2">
+                                            <div className="flex gap-3">
                                                 {app.status === 'scheduled' && (
-                                                    <a href={app.meetingLink} target="_blank" rel="noreferrer" className="p-3 bg-[var(--accent)] text-white rounded-2xl shadow-lg shadow-[var(--accent)]/20 hover:scale-110 active:scale-95 transition-all">
+                                                    <a href={app.meetingLink} target="_blank" rel="noreferrer" className="p-4 bg-[var(--accent)] text-white rounded-2xl shadow-xl shadow-[var(--accent)]/30 hover:scale-110 active:scale-95 transition-all">
                                                         <Video className="w-5 h-5" />
                                                     </a>
                                                 )}
                                                 {user?.role === 'doctor' && app.status === 'scheduled' && (
-                                                    <button onClick={() => handleUpdateStatus(app._id, 'completed')} className="p-3 bg-emerald-500 text-white rounded-2xl shadow-lg shadow-emerald-500/20 hover:scale-110 transition-all">
+                                                    <button onClick={() => handleUpdateStatus(app._id, 'completed')} className="p-4 bg-emerald-500 text-white rounded-2xl shadow-xl shadow-emerald-500/30 hover:scale-110 transition-all">
                                                         <CheckCircle className="w-5 h-5" />
                                                     </button>
                                                 )}
@@ -154,114 +156,118 @@ const Dashboard = () => {
                         </div>
                     </article>
 
-                    {/* Quick Stats - Grid of 4 small cards */}
-                    {stats.map((stat, i) => (
-                        <div key={i} className="bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2rem] p-6 shadow-xl flex flex-col justify-between hover:translate-y-[-5px] transition-all group">
-                            <div className="flex justify-between items-start">
-                                <div className={`p-4 rounded-2xl ${stat.bg} group-hover:scale-110 transition-transform`}>{stat.icon}</div>
-                                <span className="text-[var(--text-muted)] hover:text-[var(--accent)]"><TrendingUp size={16} /></span>
-                            </div>
-                            <div className="mt-4">
-                                <div className="text-3xl font-black text-[var(--text-main)] mb-1 tracking-tighter">{stat.value}</div>
-                                <div className="text-xs text-[var(--text-muted)] font-black uppercase tracking-widest opacity-60 relative">
-                                    {stat.label}
-                                    <div className="absolute bottom-[-4px] left-0 w-4 h-[2px] bg-[var(--accent)]"></div>
+                    {/* Stats Blocks (2x2 on LG) */}
+                    <div className="lg:col-span-2 grid grid-cols-2 gap-6">
+                        {stats.map((stat, i) => (
+                            <div key={i} className="bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 shadow-xl flex flex-col justify-between hover:translate-y-[-6px] transition-all group relative overflow-hidden">
+                                <div className="absolute bottom-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
+                                    {React.cloneElement(stat.icon, { size: 80 })}
+                                </div>
+                                <div className="flex justify-between items-start relative z-10">
+                                    <div className={`p-4 rounded-2xl ${stat.bg} text-[var(--accent)] shadow-inner`}>{stat.icon}</div>
+                                    <TrendingUp size={16} className="text-emerald-500 opacity-60" />
+                                </div>
+                                <div className="mt-8 relative z-10">
+                                    <div className="text-4xl font-black text-[var(--text-main)] mb-1 tracking-tighter leading-none">{stat.value}</div>
+                                    <div className="text-[0.6rem] text-[var(--text-muted)] font-black uppercase tracking-[0.2em] opacity-60">
+                                        {stat.label}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        ))}
+                    </div>
 
-                    {/* Wellness Progress - Wide Card */}
-                    <article className="lg:col-span-2 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group">
-                        <div className="flex justify-between items-center mb-6">
-                            <h2 className="text-xl font-black flex items-center gap-2">
-                                <TrendingUp className="text-[var(--accent)]" />
-                                Health Vitality Index
-                            </h2>
-                            <span className="text-xs font-black text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-full uppercase tracking-tighter">+12.5% this week</span>
+                    {/* Secondary Row */}
+
+                    {/* Vitality Hub (Wide) */}
+                    <article className="lg:col-span-3 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden group">
+                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
+                            <div>
+                                <h2 className="text-2xl font-black flex items-center gap-3">
+                                    <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-500">
+                                        <TrendingUp className="w-6 h-6" />
+                                    </div>
+                                    Performance Analytics
+                                </h2>
+                                <p className="text-[var(--text-muted)] text-sm font-medium mt-1">Real-time physiological data synthesis.</p>
+                            </div>
+                            <div className="px-5 py-2 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
+                                <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">+12.4% Optimal</span>
+                            </div>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
                             {[
-                                { label: 'Activity', val: 84, color: 'bg-orange-500' },
-                                { label: 'Nutrition', val: 72, color: 'bg-emerald-500' },
-                                { label: 'Mental', val: 91, color: 'bg-[var(--accent)]' }
+                                { label: 'Metabolism', val: 84, color: 'from-orange-500 to-red-500', icon: <Activity size={16} /> },
+                                { label: 'Circadian', val: 72, color: 'from-indigo-500 to-purple-500', icon: <Clock size={16} /> },
+                                { label: 'Neurological', val: 91, color: 'from-emerald-500 to-[var(--accent)]', icon: <CheckCircle size={16} /> }
                             ].map((p, i) => (
-                                <div key={i} className="space-y-3">
-                                    <div className="flex justify-between text-xs font-black text-[var(--text-muted)] uppercase">
-                                        <span>{p.label}</span>
-                                        <span>{p.val}%</span>
+                                <div key={i} className="space-y-4">
+                                    <div className="flex justify-between items-center text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-[0.1em]">
+                                        <span className="flex items-center gap-2">{p.icon} {p.label}</span>
+                                        <span className="text-[var(--text-main)]">{p.val}%</span>
                                     </div>
-                                    <div className="h-2 bg-[var(--bg-accent)] rounded-full overflow-hidden">
-                                        <div className={`h-full ${p.color} w-0 group-hover:w-[${p.val}%] transition-all duration-1000 ease-out`} style={{ width: `${p.val}%` }}></div>
+                                    <div className="h-2.5 bg-[var(--bg-accent)] rounded-full overflow-hidden shadow-inner p-[2px]">
+                                        <div className={`h-full rounded-full bg-gradient-to-r ${p.color} w-0 group-hover:w-[${p.val}%] transition-all duration-1000 ease-out`} style={{ width: `${p.val}%` }}></div>
                                     </div>
                                 </div>
                             ))}
                         </div>
 
-                        <div className="mt-8 flex items-center justify-between p-4 bg-[var(--bg-accent)]/30 rounded-2xl border border-[var(--text-muted)]/5">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-500"><CheckCircle size={20} /></div>
-                                <span className="text-sm font-bold text-[var(--text-main)]">Daily goals almost complete!</span>
-                            </div>
-                            <button className="text-xs font-black text-[var(--accent)] hover:underline uppercase tracking-tighter">Open Wellness</button>
-                        </div>
-                    </article>
-
-                    {/* Profile & Settings - Vertical Tall Card */}
-                    <article className="lg:row-span-2 bg-gradient-to-br from-[var(--bg-card)] to-[var(--bg-accent)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 shadow-2xl flex flex-col justify-between items-center text-center">
-                        <div className="relative mb-6">
-                            <div className="w-24 h-24 rounded-[2rem] bg-[var(--accent)] flex items-center justify-center text-4xl font-black text-white shadow-2xl rotate-3">
-                                {user?.name?.[0]}
-                            </div>
-                            <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-emerald-500 border-4 border-[var(--bg-card)] rounded-full"></div>
-                        </div>
-
-                        <div className="mb-8">
-                            <h3 className="text-2xl font-black text-[var(--text-main)] line-clamp-1">{user?.name}</h3>
-                            <div className="inline-block mt-2 px-4 py-1.5 bg-[var(--accent)]/10 text-[var(--accent)] rounded-full text-[0.65rem] font-black uppercase tracking-[0.2em]">
-                                Verified {user?.role}
-                            </div>
-                        </div>
-
-                        <div className="w-full space-y-3 mb-8">
-                            {[
-                                { l: 'Status', v: 'Active' },
-                                { l: 'Region', v: 'North America' },
-                                { l: 'Trust', v: '99.9%' }
-                            ].map((row, i) => (
-                                <div key={i} className="flex justify-between items-center py-2 border-b border-[var(--text-muted)]/5 last:border-0">
-                                    <span className="text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-wider">{row.l}</span>
-                                    <span className="text-xs font-bold text-[var(--text-main)]">{row.v}</span>
+                        <div className="mt-12 flex flex-col sm:flex-row items-center justify-between p-6 bg-[var(--bg-accent)]/30 rounded-3xl border border-[var(--text-muted)]/10 backdrop-blur-sm gap-4">
+                            <div className="flex items-center gap-4">
+                                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-500 border border-emerald-500/20 shadow-lg">
+                                    <CheckCircle size={24} />
                                 </div>
-                            ))}
+                                <div>
+                                    <span className="text-sm font-black text-[var(--text-main)] block uppercase tracking-tight">System Threshold Reached</span>
+                                    <span className="text-xs font-bold text-[var(--text-muted)]">Your daily synchronization is 94% complete.</span>
+                                </div>
+                            </div>
+                            <button className="px-6 py-3 bg-[var(--text-main)] text-[var(--bg-page)] text-[0.65rem] font-black rounded-xl hover:scale-105 active:scale-95 transition-all uppercase tracking-widest">
+                                Expand Wellness
+                            </button>
                         </div>
-
-                        <button className="w-full py-4 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl">
-                            System Settings
-                        </button>
                     </article>
 
-                    {/* Timeline Area (for patient) */}
-                    {user?.role === 'patient' && (
-                        <article className="lg:col-span-1 lg:row-span-1 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2rem] p-6 shadow-xl overflow-hidden relative group">
-                            <div className="flex items-center gap-2 mb-4">
-                                <FileText size={18} className="text-[var(--accent)]" />
-                                <h4 className="text-sm font-black uppercase tracking-tight text-[var(--text-main)]">Medical Logs</h4>
+                    {/* Integrated Profile Card (Tall) */}
+                    <article className="lg:row-span-1 bg-gradient-to-br from-[var(--bg-card)] via-[var(--bg-card)] to-[var(--bg-accent)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-1 shadow-2xl group">
+                        <div className="bg-[var(--bg-card)] h-full rounded-[2.4rem] p-8 flex flex-col justify-between items-center text-center relative overflow-hidden">
+                            <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-b from-[var(--accent)]/10 to-transparent"></div>
+
+                            <div className="relative mt-4">
+                                <div className="w-28 h-28 rounded-[2.5rem] bg-[var(--accent)] flex items-center justify-center text-4xl font-black text-white shadow-2xl relative z-10 rotate-3 group-hover:rotate-0 transition-transform">
+                                    {user?.name?.[0]}
+                                </div>
+                                <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-emerald-500 border-4 border-[var(--bg-card)] rounded-2xl z-20 shadow-lg"></div>
+                                <div className="absolute inset-0 bg-[var(--accent)]/20 blur-2xl rounded-full scale-110 -z-10"></div>
                             </div>
-                            <div className="space-y-4">
-                                {['Common Flu', 'Seasonal Allergy'].map((d, i) => (
-                                    <div key={i} className="flex items-center gap-3">
-                                        <div className="w-1.5 h-1.5 bg-[var(--accent)] rounded-full"></div>
-                                        <span className="text-xs font-bold text-[var(--text-muted)]">{d}</span>
+
+                            <div className="mt-8 mb-10 relative z-10">
+                                <h3 className="text-2xl font-black text-[var(--text-main)] line-clamp-1">{user?.name}</h3>
+                                <div className="inline-block mt-3 px-5 py-2 bg-[var(--accent)]/10 text-[var(--accent)] rounded-full text-[0.6rem] font-black uppercase tracking-[0.25em] border border-[var(--accent)]/20 shadow-sm">
+                                    {user?.role} NODE
+                                </div>
+                            </div>
+
+                            <div className="w-full space-y-4 mb-8 bg-[var(--bg-accent)]/30 p-5 rounded-3xl border border-[var(--text-muted)]/5">
+                                {[
+                                    { l: 'Network', v: 'Verified' },
+                                    { l: 'Latency', v: '14ms' },
+                                    { l: 'Encryption', v: 'AES-256' }
+                                ].map((row, i) => (
+                                    <div key={i} className="flex justify-between items-center py-1.5 border-b border-[var(--text-muted)]/10 last:border-0">
+                                        <span className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-wider opacity-60">{row.l}</span>
+                                        <span className="text-[0.65rem] font-black text-[var(--text-main)] italic">{row.v}</span>
                                     </div>
                                 ))}
                             </div>
-                            <div className="absolute bottom-4 right-4 opacity-10 group-hover:opacity-30 transition-opacity">
-                                <Clock size={48} />
-                            </div>
-                        </article>
-                    )}
+
+                            <button className="w-full py-4.5 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:scale-[1.02] active:scale-95 transition-all shadow-2xl shadow-black/20">
+                                PROTOCOL SETTINGS
+                            </button>
+                        </div>
+                    </article>
                 </div>
             </main>
         </div>

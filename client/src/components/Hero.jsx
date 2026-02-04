@@ -6,78 +6,111 @@ const Hero = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="relative pt-32 pb-20 px-6 overflow-hidden">
-            {/* Background Glow */}
-            <div className="absolute top-0 right-0 -z-10 w-[500px] h-[500px] bg-[var(--accent)]/10 blur-[120px] rounded-full" />
-            <div className="absolute bottom-0 left-0 -z-10 w-[400px] h-[400px] bg-purple-600/5 blur-[100px] rounded-full" />
+        <div className="relative pt-48 pb-32 px-6 overflow-hidden bg-[var(--bg-page)]">
+            {/* Dynamic Background Elements */}
+            <div className="absolute top-0 right-[-10%] -z-10 w-[800px] h-[800px] bg-[var(--accent)]/10 blur-[150px] rounded-full animate-pulse" />
+            <div className="absolute bottom-[-10%] left-[-10%] -z-10 w-[600px] h-[600px] bg-indigo-600/5 blur-[120px] rounded-full" />
+            <div className="absolute top-[20%] left-[50%] -translate-x-1/2 -z-10 w-[1000px] h-[400px] bg-[var(--accent)]/5 skew-y-12 blur-[100px]" />
 
             <div className="max-w-7xl mx-auto">
-                <div className="grid lg:grid-cols-2 gap-12 items-center">
-                    <div>
-                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[var(--accent)] text-sm font-medium mb-6">
-                            <Brain className="w-4 h-4" />
-                            AI-Powered Healthcare for everyone
+                <div className="grid lg:grid-cols-12 gap-16 items-center">
+
+                    {/* Left Column: Content */}
+                    <div className="lg:col-span-7 relative z-10">
+                        <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full bg-[var(--bg-card)] border border-[var(--text-muted)]/10 text-[var(--accent)] text-xs font-black uppercase tracking-[0.2em] mb-10 shadow-xl backdrop-blur-md">
+                            <div className="w-2 h-2 rounded-full bg-[var(--accent)] animate-ping"></div>
+                            Next-Gen Medical Intelligence
                         </div>
 
-                        <h1 className="text-6xl md:text-7xl font-bold text-[var(--text-main)] mb-6 leading-tight">
-                            The Future of <br />
-                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-cyan-300">
-                                Personalized
-                            </span> <br />
-                            Telemedicine
+                        <h1 className="text-7xl md:text-8xl font-black text-[var(--text-main)] mb-10 leading-[0.9] tracking-tighter">
+                            THE <span className="italic">FUTURE</span> <br />
+                            OF <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] via-purple-500 to-indigo-500">HUMAN</span> <br />
+                            VITALITY
                         </h1>
 
-                        <p className="text-xl text-[var(--text-muted)] mb-8 max-w-lg leading-relaxed">
-                            Book appointments with top specialists and get instant health insights using our advanced AI-diagnostic tools.
+                        <p className="text-xl md:text-2xl text-[var(--text-muted)] mb-12 max-w-xl leading-relaxed font-medium opacity-80">
+                            Experience medical-grade AI diagnostics and elite specialist coordination in one unified ecosystem.
                         </p>
 
-                        <div className="flex flex-wrap gap-4">
+                        <div className="flex flex-wrap gap-6 text-sm">
                             <button
                                 onClick={() => navigate('/ai-check')}
-                                className="px-8 py-4 bg-[var(--accent)] hover:opacity-90 text-white rounded-2xl font-bold transition-all transform hover:scale-105 flex items-center gap-2 shadow-lg shadow-[var(--accent)]/25"
+                                className="px-10 py-5 bg-[var(--accent)] text-white rounded-[1.5rem] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 flex items-center gap-3 shadow-2xl shadow-[var(--accent)]/40 group"
                             >
-                                Check Symptoms <ArrowRight className="w-5 h-5" />
+                                Start Analysis <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                             </button>
                             <button
                                 onClick={() => navigate('/doctors')}
-                                className="px-8 py-4 bg-[var(--bg-accent)] hover:bg-[var(--bg-card)] text-[var(--text-main)] rounded-2xl font-bold transition-all border border-[var(--text-muted)]/20"
+                                className="px-10 py-5 bg-[var(--bg-card)] text-[var(--text-main)] rounded-[1.5rem] font-black uppercase tracking-widest transition-all border border-[var(--text-muted)]/10 hover:bg-[var(--bg-accent)] flex items-center gap-3 shadow-xl backdrop-blur-lg"
                             >
-                                Find a Doctor
+                                Secure a Specialist
                             </button>
                         </div>
 
-                        <div className="mt-12 grid grid-cols-3 gap-8">
-                            <div className="flex flex-col gap-2">
-                                <span className="text-3xl font-bold text-[var(--text-main)]">50k+</span>
-                                <span className="text-[var(--text-muted)] text-sm uppercase tracking-wider">Patients</span>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <span className="text-3xl font-bold text-[var(--text-main)]">1.2k+</span>
-                                <span className="text-[var(--text-muted)] text-sm uppercase tracking-wider">Doctors</span>
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <span className="text-3xl font-bold text-[var(--text-main)]">99%</span>
-                                <span className="text-[var(--text-muted)] text-sm uppercase tracking-wider">Accuracy</span>
-                            </div>
+                        {/* Social Proof / Metrics */}
+                        <div className="mt-20 pt-10 border-t border-[var(--text-muted)]/10 grid grid-cols-3 gap-12">
+                            {[
+                                { label: 'Active Users', val: '50K+' },
+                                { label: 'Verified MDs', val: '1.2K' },
+                                { label: 'Sync Rate', val: '99.8%' }
+                            ].map((s, i) => (
+                                <div key={i} className="group">
+                                    <div className="text-3xl font-black text-[var(--text-main)] mb-1 group-hover:text-[var(--accent)] transition-colors tracking-tighter">{s.val}</div>
+                                    <div className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.2em]">{s.label}</div>
+                                </div>
+                            ))}
                         </div>
                     </div>
 
-                    <div className="relative">
-                        <div className="relative rounded-3xl overflow-hidden border border-[var(--text-muted)]/10 shadow-2xl bg-[var(--bg-card)] group">
-                            <div className="absolute inset-0 bg-gradient-to-tr from-[var(--accent)]/20 to-transparent pointer-events-none" />
-                            <img
-                                src="https://images.unsplash.com/photo-1576091160550-217359f4ecf8?q=80&w=2070&auto=format&fit=crop"
-                                alt="Telemedicine"
-                                className="w-full h-[500px] object-cover group-hover:scale-105 transition-transform duration-700"
-                            />
-                            <div className="absolute bottom-6 left-6 right-6 p-6 bg-[var(--bg-card)]/90 backdrop-blur-xl rounded-2xl border border-[var(--text-muted)]/10">
-                                <div className="flex items-center gap-4 mb-3">
-                                    <div className="bg-[var(--accent)]/20 p-2 rounded-lg"><Stethoscope className="text-[var(--accent)]" /></div>
-                                    <span className="text-[var(--text-main)] font-semibold">Instant Diagnostics</span>
+                    {/* Right Column: Visual Component */}
+                    <div className="lg:col-span-5 relative group">
+                        <div className="relative z-20 rounded-[3rem] p-1 bg-gradient-to-br from-[var(--accent)]/30 via-white/5 to-purple-500/20 shadow-[0_0_100px_-20px_var(--accent)] transition-transform duration-700 group-hover:scale-[1.02]">
+                            <div className="relative rounded-[2.9rem] overflow-hidden bg-[var(--bg-card)] aspect-[4/5] shadow-inner">
+                                <img
+                                    src="https://images.unsplash.com/photo-1576089172869-4f5f6f315620?q=80&w=2070&auto=format&fit=crop"
+                                    alt="Elite Medical Intelligence"
+                                    className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-all duration-1000 group-hover:scale-110"
+                                />
+
+                                {/* Gradient Overlays */}
+                                <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-page)] via-transparent to-transparent opacity-60"></div>
+                                <div className="absolute inset-0 bg-gradient-to-tr from-[var(--accent)]/10 via-transparent to-transparent"></div>
+
+                                {/* Floating Overlay UI: Health Index */}
+                                <div className="absolute top-8 left-8 p-5 bg-[var(--bg-card)]/40 backdrop-blur-3xl rounded-3xl border border-white/10 shadow-2xl animate-in fade-in slide-in-from-top-4 duration-1000">
+                                    <div className="flex items-center gap-4">
+                                        <div className="relative">
+                                            <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-500 tracking-tighter font-black text-xs border border-emerald-500/30">98%</div>
+                                            <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full animate-ping"></div>
+                                        </div>
+                                        <div>
+                                            <div className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-widest opacity-60 mb-0.5">VITALITY INDEX</div>
+                                            <div className="text-xs font-black text-[var(--text-main)] italic uppercase tracking-tighter">OPTIMAL PROTOCOL</div>
+                                        </div>
+                                    </div>
                                 </div>
-                                <p className="text-[var(--text-muted)] text-sm">Analyze your symptoms in seconds with our med-trained LLMs.</p>
+
+                                {/* Floating Overlay UI: Neural Link */}
+                                <div className="absolute bottom-8 right-8 left-8 p-6 bg-black/40 backdrop-blur-3xl rounded-[2.5rem] border border-white/5 shadow-2xl group/card hover:bg-black/60 transition-all">
+                                    <div className="flex items-start gap-4">
+                                        <div className="bg-[var(--accent)]/20 p-4 rounded-2xl w-fit border border-[var(--accent)]/30">
+                                            <Brain className="text-[var(--accent)] w-6 h-6 animate-pulse" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-white font-black text-lg mb-1 tracking-tighter italic">NEURAL DIAGNOSTICS</h4>
+                                            <p className="text-white/40 text-[10px] leading-relaxed font-bold uppercase tracking-widest">Biometric Synthesis Active</p>
+                                            <div className="mt-4 h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+                                                <div className="h-full bg-gradient-to-r from-[var(--accent)] to-purple-500 w-[75%] animate-pulse"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
+
+                        {/* Background Decoration */}
+                        <div className="absolute -top-10 -right-10 w-64 h-64 bg-[var(--accent)]/10 rounded-full blur-[100px] -z-10 animate-pulse" />
+                        <div className="absolute -bottom-10 -left-10 w-64 h-64 bg-purple-500/10 rounded-full blur-[100px] -z-10 border border-white/5" />
                     </div>
                 </div>
             </div>

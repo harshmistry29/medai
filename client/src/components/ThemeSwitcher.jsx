@@ -31,16 +31,19 @@ const ThemeSwitcher = () => {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="p-2 hover:bg-white/10 rounded-full text-slate-300 hover:text-white transition-all flex items-center gap-2 group"
+                className="p-3 bg-[var(--bg-accent)] hover:bg-[var(--accent)]/10 rounded-2xl text-[var(--text-muted)] hover:text-[var(--accent)] transition-all flex items-center gap-2 group border border-[var(--text-muted)]/10"
                 title="Change Theme"
             >
                 <Palette className={`w-5 h-5 transition-transform ${isOpen ? 'rotate-12' : 'group-hover:rotate-12'}`} />
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 mt-4 w-64 bg-slate-900 border border-white/10 rounded-3xl shadow-2xl p-4 z-[100] backdrop-blur-xl">
-                    <div className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 px-2">Select Theme</div>
-                    <div className="grid gap-2">
+                <div className="absolute right-0 mt-6 w-72 bg-[var(--bg-card)] border border-[var(--text-muted)]/20 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.3)] p-5 z-[100] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200">
+                    <div className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mb-6 px-3 opacity-60 flex items-center gap-2">
+                        <div className="w-1 h-1 rounded-full bg-[var(--accent)]"></div>
+                        Select Environment
+                    </div>
+                    <div className="grid gap-3">
                         {themes.map((t) => (
                             <button
                                 key={t.id}
@@ -48,20 +51,22 @@ const ThemeSwitcher = () => {
                                     setTheme(t.id);
                                     setIsOpen(false);
                                 }}
-                                className={`w-full flex items-center justify-between p-3 rounded-2xl transition-all ${theme === t.id ? 'bg-blue-600/20 border border-blue-500/50' : 'hover:bg-white/5 border border-transparent'
+                                className={`w-full flex items-center justify-between p-4 rounded-3xl transition-all ${theme === t.id
+                                    ? 'bg-[var(--accent)]/10 border border-[var(--accent)]/30'
+                                    : 'hover:bg-[var(--bg-accent)] border border-transparent'
                                     }`}
                             >
-                                <div className="flex items-center gap-3">
-                                    <div className="flex -space-x-1">
+                                <div className="flex items-center gap-4">
+                                    <div className="flex -space-x-1.5">
                                         {t.colors.map((c, i) => (
-                                            <div key={i} className="w-4 h-4 rounded-full border border-black/20" style={{ backgroundColor: c }} />
+                                            <div key={i} className="w-5 h-5 rounded-full border-2 border-[var(--bg-card)] shadow-sm" style={{ backgroundColor: c }} />
                                         ))}
                                     </div>
-                                    <span className={`text-sm font-bold ${theme === t.id ? 'text-white' : 'text-slate-400'}`}>
+                                    <span className={`text-sm font-black tracking-tight ${theme === t.id ? 'text-[var(--accent)]' : 'text-[var(--text-main)] opacity-70'}`}>
                                         {t.name}
                                     </span>
                                 </div>
-                                {theme === t.id && <Check className="w-4 h-4 text-blue-500" />}
+                                {theme === t.id && <div className="w-2 h-2 rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--accent)]" />}
                             </button>
                         ))}
                     </div>

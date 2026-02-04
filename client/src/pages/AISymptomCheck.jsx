@@ -4,7 +4,7 @@ import axios from 'axios';
 import {
     Brain, Search, CheckCircle2, AlertCircle, RefreshCcw,
     Download, Activity, Pill, Utensils, BookOpen, Stethoscope,
-    ChevronRight, Info, ShieldCheck, HeartPulse
+    ChevronRight, Info, ShieldCheck, HeartPulse, X
 } from 'lucide-react';
 import useStore from '../store/useStore';
 import jsPDF from 'jspdf';
@@ -41,16 +41,24 @@ const AISymptomCheck = () => {
         setLoading(true);
         setError(null);
         setResult(null);
+        console.log('Sending symptoms to AI:', selectedSymptoms);
         try {
             const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+            console.log('Using API URL:', API_URL);
             const { data } = await axios.post(
                 `${API_URL}/ai/predict`,
                 { symptoms: selectedSymptoms },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
+            console.log('Received prediction result:', data);
             setResult(data);
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to get prediction');
+            console.error('Symptom Analysis Error:', err);
+            if (err.response?.status === 401) {
+                setError('Your session has expired or is invalid. Please log out and log in again to refresh your clinical access.');
+            } else {
+                setError(err.response?.data?.message || err.message || 'Failed to get prediction');
+            }
         } finally {
             setLoading(false);
         }
@@ -71,7 +79,7 @@ const AISymptomCheck = () => {
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 font-inter transition-colors duration-300">
             <Navbar />
 
-            <div className="pt-32 pb-20 px-6 max-w-7xl mx-auto">
+            <div className="pt-48 pb-20 px-6 max-w-7xl mx-auto">
                 <div className="text-center mb-12">
                     <h1 className="text-4xl md:text-5xl font-black text-[var(--text-main)] tracking-tight mb-4 bg-gradient-to-r from-[var(--accent)] to-indigo-400 bg-clip-text text-transparent">
                         AI-Powered Health Assessment Center
@@ -123,13 +131,50 @@ const AISymptomCheck = () => {
                                 </div>
                             </div>
 
+                            {selectedSymptoms.length > 0 && (
+                                <div className="mb-8 p-6 bg-[var(--bg-accent)]/20 rounded-[1.5rem] border border-white/5 animate-in slide-in-from-bottom-4">
+                                    <div className="flex justify-between items-center mb-4">
+                                        <h3 className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-[0.3em]">SYMPTOM QUEUE</h3>
+                                        <button
+                                            onClick={() => setSelectedSymptoms([])}
+                                            className="text-[10px] font-black text-red-400 uppercase tracking-widest hover:underline"
+                                        >
+                                            Clear All
+                                        </button>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {selectedSymptoms.map(s => (
+                                            <div key={s} className="flex items-center gap-2 px-3 py-1.5 bg-[var(--accent)]/10 border border-[var(--accent)]/20 rounded-xl text-[10px] font-black text-[var(--accent)] uppercase tracking-tight">
+                                                {s.replace(/_/g, ' ')}
+                                                <button onClick={() => toggleSymptom(s)} className="hover:text-red-400">
+                                                    <X size={10} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {error && (
+                                <div className="p-5 mb-8 bg-red-500/10 border border-red-500/20 rounded-[1.5rem] flex items-start gap-4 text-red-500 animate-in shake-in-horizontal">
+                                    <AlertCircle className="w-6 h-6 flex-shrink-0 mt-0.5" />
+                                    <div>
+                                        <p className="text-xs font-black uppercase tracking-widest mb-1">Diagnostic System Error</p>
+                                        <p className="text-[11px] font-bold opacity-70 leading-relaxed uppercase">{error}</p>
+                                    </div>
+                                </div>
+                            )}
+
                             <button
                                 onClick={handlePredict}
                                 disabled={loading || selectedSymptoms.length === 0}
-                                className="w-full py-5 bg-gradient-to-r from-red-600 to-red-700 hover:opacity-90 disabled:opacity-30 text-white rounded-[1.5rem] font-black text-lg flex items-center justify-center gap-3 transition-all shadow-xl active:scale-[0.98] mt-auto"
+                                className={`w-full py-6 rounded-[1.5rem] font-black text-xs uppercase tracking-[0.3em] flex items-center justify-center gap-4 transition-all shadow-2xl active:scale-[0.98] mt-auto ${selectedSymptoms.length === 0
+                                    ? 'bg-[var(--bg-accent)] text-[var(--text-muted)] opacity-50 cursor-not-allowed border border-white/5'
+                                    : 'bg-[var(--accent)] text-white hover:scale-[1.02] hover:shadow-[0_20px_50px_rgba(37,99,235,0.4)]'
+                                    }`}
                             >
-                                {loading ? <RefreshCcw className="w-6 h-6 animate-spin" /> : <Activity className="w-6 h-6" />}
-                                {loading ? 'Analyzing...' : 'Analyze Symptoms'}
+                                {loading ? <RefreshCcw className="w-5 h-5 animate-spin" /> : <Activity className="w-5 h-5" />}
+                                {loading ? 'Synthesizing Neural Data...' : 'Execute Clinical Synthesis'}
                             </button>
                         </div>
                     </div>

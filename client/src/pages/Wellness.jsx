@@ -96,146 +96,172 @@ const Wellness = () => {
     }
 
     return (
-        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] transition-colors duration-300">
+        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 transition-colors duration-300">
             <Navbar />
-            <div className="p-6 md:p-10 pt-40">
-                <div className="max-w-7xl mx-auto">
-                    {/* Header */}
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-6">
-                        <div>
-                            <div className="flex items-center gap-2 text-[var(--accent)] mb-2">
-                                <Sparkles size={18} />
-                                <span className="text-sm font-bold uppercase tracking-widest">Wellness Center</span>
-                            </div>
-                            <h1 className="text-4xl md:text-5xl font-black italic tracking-tighter">
-                                OPTIMIZE YOUR <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] to-purple-500">VITALITY</span>
-                            </h1>
-                        </div>
 
-                        <div className="flex gap-4 w-full md:w-auto">
-                            <button
-                                onClick={() => setShowAddMeal(true)}
-                                className="flex-1 md:flex-none px-6 py-3 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-2xl font-bold flex items-center justify-center gap-2 hover:bg-[var(--bg-accent)] transition-all"
-                            >
-                                <Apple size={20} className="text-green-500" /> Log Meal
-                            </button>
-                            <button
-                                onClick={() => setShowAddWorkout(true)}
-                                className="flex-1 md:flex-none px-6 py-3 bg-[var(--accent)] rounded-2xl font-bold flex items-center justify-center gap-2 hover:opacity-90 shadow-lg shadow-[var(--accent)]/20 transition-all"
-                            >
-                                <Dumbbell size={20} /> Log Workout
-                            </button>
+            <main className="max-w-7xl mx-auto px-6 md:px-10 pt-48 pb-20">
+                {/* Header Section */}
+                <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 gap-8 relative">
+                    <div className="absolute -top-12 -left-6 w-32 h-32 bg-[var(--accent)]/5 rounded-full blur-3xl -z-10"></div>
+
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2 bg-[var(--accent)]/10 rounded-lg">
+                                <Sparkles size={20} className="text-[var(--accent)]" />
+                            </div>
+                            <span className="text-xs font-black uppercase tracking-[0.3em] text-[var(--text-muted)]">Wellness Ecosystem</span>
                         </div>
+                        <h1 className="text-5xl md:text-6xl font-black tracking-tighter leading-none">
+                            VITALITY <br />
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--accent)] via-purple-500 to-indigo-500">
+                                OPTIMIZATION
+                            </span>
+                        </h1>
+                        <p className="text-[var(--text-muted)] max-w-md text-lg font-medium">
+                            Intelligence-driven health metrics and proactive wellness management.
+                        </p>
                     </div>
 
-                    {/* Main Stats Grid */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+                    <div className="flex flex-wrap gap-4 w-full md:w-auto">
+                        <button
+                            onClick={() => setShowAddMeal(true)}
+                            className="flex-1 md:flex-none px-8 py-4 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[1.5rem] font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 hover:bg-[var(--bg-accent)] transition-all shadow-xl"
+                        >
+                            <Apple size={18} className="text-orange-500" /> Log Fuel
+                        </button>
+                        <button
+                            onClick={() => setShowAddWorkout(true)}
+                            className="flex-1 md:flex-none px-8 py-4 bg-[var(--accent)] text-white rounded-[1.5rem] font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-[var(--accent)]/30"
+                        >
+                            <Dumbbell size={18} /> New Session
+                        </button>
+                    </div>
+                </header>
+
+                {/* Performance Grids */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-16">
+                    <div className="transform transition-transform hover:translate-y-[-4px]">
                         <MacroTracker
                             macros={wellnessData.diet.macros}
                             caloriesGoal={wellnessData.diet.caloriesGoal}
                         />
+                    </div>
+                    <div className="transform transition-transform hover:translate-y-[-4px]">
                         <WorkoutScheduler
                             activity={wellnessData.workout.activity}
                             onAddWorkout={() => setShowAddWorkout(true)}
                         />
                     </div>
-
-                    {/* AI Insights Banner */}
-                    <div className="relative group overflow-hidden bg-gradient-to-r from-[var(--accent)] to-purple-600 rounded-3xl p-1 shadow-2xl transition-all hover:scale-[1.01]">
-                        <div className="bg-[var(--bg-card)] rounded-[calc(1.5rem-2px)] p-8 md:p-12 relative overflow-hidden">
-                            <div className="absolute top-0 right-0 p-10 opacity-10 group-hover:scale-110 transition-transform text-[var(--text-main)]">
-                                <Activity size={200} />
-                            </div>
-                            <div className="relative z-10 max-w-2xl">
-                                <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 rounded-full text-xs font-bold text-white mb-6 uppercase tracking-wider backdrop-blur-md">
-                                    <Sparkles size={12} /> MedAI Suggestion
-                                </div>
-                                <h2 className="text-2xl md:text-3xl font-bold text-[var(--text-main)] mb-4">Personalized Wellness Recommendations</h2>
-                                <p className="text-[var(--text-muted)] text-lg leading-relaxed mb-8">
-                                    Based on your recent symptom checks, we recommend increasing your water intake and focusing on low-intensity movement today.
-                                </p>
-                                <button className="px-8 py-4 bg-white text-slate-950 font-black rounded-2xl hover:bg-slate-100 transition-all flex items-center gap-3">
-                                    View Full Plan <Target size={20} />
-                                </button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
-                {/* Log Meal Modal */}
-                {showAddMeal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm">
-                        <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-3xl p-8 shadow-2xl">
-                            <h2 className="text-2xl font-bold text-[var(--text-main)] mb-6">Log New Meal</h2>
-                            <form onSubmit={handleAddMeal} className="space-y-4">
-                                <div>
-                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Meal Name</label>
-                                    <input name="name" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="e.g., Avocado Toast" />
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Calories</label>
-                                        <input name="calories" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
-                                    </div>
-                                    <div>
-                                        <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Protein (g)</label>
-                                        <input name="protein" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
-                                    </div>
-                                    <div>
-                                        <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Carbs (g)</label>
-                                        <input name="carbs" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
-                                    </div>
-                                    <div>
-                                        <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Fats (g)</label>
-                                        <input name="fats" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
-                                    </div>
-                                </div>
-                                <div className="flex gap-4 mt-8">
-                                    <button type="button" onClick={() => setShowAddMeal(false)} className="flex-1 py-4 bg-[var(--bg-accent)] text-[var(--text-main)] font-bold rounded-2xl">Cancel</button>
-                                    <button type="submit" className="flex-1 py-4 bg-[var(--accent)] text-white font-bold rounded-2xl shadow-lg shadow-[var(--accent)]/20">Save Meal</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                )}
+                {/* Insight Engine */}
+                <section className="relative group rounded-[3rem] p-1 bg-gradient-to-br from-[var(--accent)]/20 via-purple-500/10 to-transparent">
+                    <div className="bg-[var(--bg-card)] rounded-[2.9rem] p-8 md:p-16 relative overflow-hidden border border-[var(--text-muted)]/5">
+                        <div className="absolute -right-20 -bottom-20 w-80 h-80 bg-[var(--accent)]/5 rounded-full blur-3xl"></div>
 
-                {/* Log Workout Modal */}
-                {showAddWorkout && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm">
-                        <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-3xl p-8 shadow-2xl">
-                            <h2 className="text-2xl font-bold text-[var(--text-main)] mb-6">Log Activity</h2>
-                            <form onSubmit={handleAddWorkout} className="space-y-4">
-                                <div>
-                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Exercise Type</label>
-                                    <input name="type" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="e.g., Morning Run" />
+                        <div className="grid md:grid-cols-2 gap-12 items-center relative z-10">
+                            <div>
+                                <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[var(--accent)]/10 rounded-full text-[0.65rem] font-black text-[var(--accent)] mb-8 uppercase tracking-[0.2em] border border-[var(--accent)]/20">
+                                    <Sparkles size={14} /> Cognitive Analysis
                                 </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Duration (min)</label>
-                                        <input name="duration" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                <h2 className="text-3xl md:text-4xl font-black text-[var(--text-main)] mb-6 leading-tight">
+                                    Strategic Wellness <br /> Insights
+                                </h2>
+                                <p className="text-[var(--text-muted)] text-xl font-medium leading-relaxed mb-10 opacity-80">
+                                    "Your current metabolic trajectory suggests a requirement for enhanced hydration and steady-state cardiovascular activity."
+                                </p>
+                                <button className="group/btn px-10 py-5 bg-[var(--text-main)] text-[var(--bg-page)] font-black rounded-2xl hover:scale-105 active:scale-95 transition-all flex items-center gap-4 shadow-2xl">
+                                    ACCESS FULL PROTOCOL
+                                    <Target size={20} className="group-hover/btn:translate-x-1 transition-transform" />
+                                </button>
+                            </div>
+
+                            <div className="hidden md:flex justify-center items-center">
+                                <div className="relative w-72 h-72">
+                                    <div className="absolute inset-0 bg-[var(--accent)]/20 rounded-full animate-ping"></div>
+                                    <div className="relative z-10 w-full h-full bg-[var(--bg-accent)] rounded-full flex items-center justify-center border border-[var(--text-muted)]/10 backdrop-blur-3xl">
+                                        <Activity size={100} className="text-[var(--accent)] animate-pulse" />
                                     </div>
-                                    <div>
-                                        <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Burned (kcal)</label>
-                                        <input name="caloriesBurned" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
-                                    </div>
                                 </div>
-                                <div>
-                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Intensity</label>
-                                    <select name="intensity" className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none">
-                                        <option value="Low">Low</option>
-                                        <option value="Moderate">Moderate</option>
-                                        <option value="High">High</option>
-                                    </select>
-                                </div>
-                                <div className="flex gap-4 mt-8">
-                                    <button type="button" onClick={() => setShowAddWorkout(false)} className="flex-1 py-4 bg-[var(--bg-accent)] text-[var(--text-main)] font-bold rounded-2xl">Cancel</button>
-                                    <button type="submit" className="flex-1 py-4 bg-[var(--accent)] text-white font-bold rounded-2xl shadow-lg shadow-[var(--accent)]/20">Log Session</button>
-                                </div>
-                            </form>
+                            </div>
                         </div>
                     </div>
-                )}
-            </div>
+                </section>
+            </main>
+
+            {/* Log Meal Modal */}
+            {showAddMeal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm">
+                    <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-3xl p-8 shadow-2xl">
+                        <h2 className="text-2xl font-bold text-[var(--text-main)] mb-6">Log New Meal</h2>
+                        <form onSubmit={handleAddMeal} className="space-y-4">
+                            <div>
+                                <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Meal Name</label>
+                                <input name="name" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="e.g., Avocado Toast" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Calories</label>
+                                    <input name="calories" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Protein (g)</label>
+                                    <input name="protein" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Carbs (g)</label>
+                                    <input name="carbs" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Fats (g)</label>
+                                    <input name="fats" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                </div>
+                            </div>
+                            <div className="flex gap-4 mt-8">
+                                <button type="button" onClick={() => setShowAddMeal(false)} className="flex-1 py-4 bg-[var(--bg-accent)] text-[var(--text-main)] font-bold rounded-2xl">Cancel</button>
+                                <button type="submit" className="flex-1 py-4 bg-[var(--accent)] text-white font-bold rounded-2xl shadow-lg shadow-[var(--accent)]/20">Save Meal</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Log Workout Modal */}
+            {showAddWorkout && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/60 backdrop-blur-sm">
+                    <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-3xl p-8 shadow-2xl">
+                        <h2 className="text-2xl font-bold text-[var(--text-main)] mb-6">Log Activity</h2>
+                        <form onSubmit={handleAddWorkout} className="space-y-4">
+                            <div>
+                                <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Exercise Type</label>
+                                <input name="type" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="e.g., Morning Run" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Duration (min)</label>
+                                    <input name="duration" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Burned (kcal)</label>
+                                    <input name="caloriesBurned" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Intensity</label>
+                                <select name="intensity" className="w-full bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none">
+                                    <option value="Low">Low</option>
+                                    <option value="Moderate">Moderate</option>
+                                    <option value="High">High</option>
+                                </select>
+                            </div>
+                            <div className="flex gap-4 mt-8">
+                                <button type="button" onClick={() => setShowAddWorkout(false)} className="flex-1 py-4 bg-[var(--bg-accent)] text-[var(--text-main)] font-bold rounded-2xl">Cancel</button>
+                                <button type="submit" className="flex-1 py-4 bg-[var(--accent)] text-white font-bold rounded-2xl shadow-lg shadow-[var(--accent)]/20">Log Session</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

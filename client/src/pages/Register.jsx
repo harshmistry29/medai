@@ -21,83 +21,84 @@ const Register = () => {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] p-6 relative overflow-hidden transition-colors duration-300">
-            {/* Background Glow */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 w-[600px] h-[600px] bg-purple-600/5 blur-[120px] rounded-full" />
+            {/* Background Glows */}
+            <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[var(--accent)]/10 blur-[150px] rounded-full -mr-64 -mt-64" />
+            <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-indigo-500/10 blur-[150px] rounded-full -ml-64 -mb-64" />
 
-            <div className="w-full max-w-md bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-3xl p-10 shadow-2xl backdrop-blur-xl">
-                <div className="text-center mb-10">
-                    <div className="inline-flex items-center gap-2 mb-6 group">
-                        <div className="bg-[var(--accent)] p-2 rounded-lg group-hover:rotate-12 transition-transform">
-                            <Activity className="text-white w-6 h-6" />
+            <div className="w-full max-w-lg bg-[var(--bg-card)] border border-white/5 rounded-[3rem] p-12 shadow-2xl backdrop-blur-3xl animate-in fade-in transition-all">
+                <div className="text-center mb-12">
+                    <div className="inline-flex items-center gap-3 mb-8 group">
+                        <div className="bg-gradient-to-br from-[var(--accent)] to-indigo-500 p-3 rounded-2xl shadow-lg group-hover:rotate-12 transition-transform">
+                            <Activity className="text-white w-7 h-7" />
                         </div>
-                        <span className="text-2xl font-bold text-[var(--text-main)] tracking-tight">Med<span className="text-[var(--accent)]">AI</span></span>
+                        <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter italic">MED<span className="text-[var(--accent)]">AI</span></span>
                     </div>
-                    <h1 className="text-3xl font-bold text-[var(--text-main)]">Create Account</h1>
-                    <p className="text-[var(--text-muted)] mt-2">Join thousands for better healthcare.</p>
+                    <h1 className="text-4xl font-black text-[var(--text-main)] tracking-tighter uppercase italic">Protocol Registration</h1>
+                    <p className="text-[var(--text-muted)] mt-4 font-bold text-sm opacity-60 uppercase tracking-widest">Connect to the medical intelligence network.</p>
                 </div>
 
                 {error && (
-                    <div className="bg-red-500/10 border border-red-500/20 text-red-400 p-4 rounded-2xl text-sm mb-8">
+                    <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-2xl text-[10px] font-black uppercase tracking-widest mb-8 text-center">
                         {error}
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <div className="flex gap-4 p-2 bg-[var(--bg-accent)] rounded-2xl mb-4">
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="flex gap-4 p-2 bg-[var(--bg-accent)]/50 border border-white/5 rounded-2xl mb-8">
                         <button
                             type="button"
                             onClick={() => setRole('patient')}
-                            className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${role === 'patient' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                            className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all ${role === 'patient' ? 'bg-[var(--text-main)] text-[var(--bg-page)] shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
                         >
                             Patient
                         </button>
                         <button
                             type="button"
                             onClick={() => setRole('doctor')}
-                            className={`flex-1 py-2 rounded-xl text-sm font-bold transition-all ${role === 'doctor' ? 'bg-[var(--accent)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                            className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all ${role === 'doctor' ? 'bg-[var(--text-main)] text-[var(--bg-page)] shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
                         >
                             Doctor
                         </button>
                     </div>
 
-                    <div>
-                        <label className="text-sm font-medium text-[var(--text-muted)] block mb-2 uppercase tracking-wider">Full Name</label>
-                        <div className="relative">
-                            <UserCircle className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
+                    <div className="space-y-2">
+                        <label className="text-[0.6rem] font-black text-[var(--text-muted)] block mb-1 ml-1 uppercase tracking-[0.3em] opacity-50">Full Identity</label>
+                        <div className="relative group/input">
+                            <UserCircle className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within/input:text-[var(--accent)] transition-colors" size={20} />
                             <input
                                 type="text"
                                 required
-                                className="w-full pl-12 pr-4 py-4 bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl focus:ring-2 focus:ring-[var(--accent)] focus:outline-none transition-all text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50"
-                                placeholder="John Doe"
+                                className="w-full pl-14 pr-6 py-5 bg-[var(--bg-accent)]/30 border border-white/5 rounded-2xl focus:ring-2 focus:ring-[var(--accent)]/50 focus:outline-none transition-all text-[var(--text-main)] font-black uppercase tracking-widest text-[10px] placeholder:opacity-30"
+                                placeholder="Enter Full Name"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                             />
                         </div>
                     </div>
 
-                    <div>
-                        <label className="text-sm font-medium text-[var(--text-muted)] block mb-2 uppercase tracking-wider">Email Address</label>
-                        <div className="relative">
-                            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
+                    <div className="space-y-2">
+                        <label className="text-[0.6rem] font-black text-[var(--text-muted)] block mb-1 ml-1 uppercase tracking-[0.3em] opacity-50">Network Email</label>
+                        <div className="relative group/input">
+                            <Mail className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within/input:text-[var(--accent)] transition-colors" size={20} />
                             <input
                                 type="email"
                                 required
-                                className="w-full pl-12 pr-4 py-4 bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl focus:ring-2 focus:ring-[var(--accent)] focus:outline-none transition-all text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50"
-                                placeholder="name@example.com"
+                                className="w-full pl-14 pr-6 py-5 bg-[var(--bg-accent)]/30 border border-white/5 rounded-2xl focus:ring-2 focus:ring-[var(--accent)]/50 focus:outline-none transition-all text-[var(--text-main)] font-black uppercase tracking-widest text-[10px] placeholder:opacity-30"
+                                placeholder="name@domain.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                             />
                         </div>
                     </div>
 
-                    <div>
-                        <label className="text-sm font-medium text-[var(--text-muted)] block mb-2 uppercase tracking-wider">Password</label>
-                        <div className="relative">
-                            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
+                    <div className="space-y-2">
+                        <label className="text-[0.6rem] font-black text-[var(--text-muted)] block mb-1 ml-1 uppercase tracking-[0.3em] opacity-50">Secure Key</label>
+                        <div className="relative group/input">
+                            <Lock className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] group-focus-within/input:text-[var(--accent)] transition-colors" size={20} />
                             <input
                                 type="password"
                                 required
-                                className="w-full pl-12 pr-4 py-4 bg-[var(--bg-accent)] border border-[var(--text-muted)]/5 rounded-2xl focus:ring-2 focus:ring-[var(--accent)] focus:outline-none transition-all text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50"
+                                className="w-full pl-14 pr-6 py-5 bg-[var(--bg-accent)]/30 border border-white/5 rounded-2xl focus:ring-2 focus:ring-[var(--accent)]/50 focus:outline-none transition-all text-[var(--text-main)] font-black uppercase tracking-widest text-[10px] placeholder:opacity-30"
                                 placeholder="••••••••"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
@@ -108,14 +109,14 @@ const Register = () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-[var(--accent)] hover:opacity-90 text-white font-bold py-4 rounded-2xl transition-all flex items-center justify-center space-x-2 disabled:bg-[var(--bg-accent)] disabled:text-[var(--text-muted)] shadow-lg shadow-[var(--accent)]/20"
+                        className="w-full bg-[var(--text-main)] text-[var(--bg-page)] hover:scale-[1.02] active:scale-95 font-black py-6 rounded-2xl transition-all flex items-center justify-center space-x-3 disabled:opacity-50 shadow-2xl shadow-black/40 mt-10 uppercase tracking-[0.3em] text-[10px]"
                     >
-                        {loading ? <Loader2 className="animate-spin" size={20} /> : <span>Create Account</span>}
+                        {loading ? <Loader2 className="animate-spin" size={20} /> : <span>Initialize Account</span>}
                     </button>
                 </form>
 
-                <p className="text-center text-[var(--text-muted)] text-sm mt-10">
-                    Already have an account? <Link to="/login" className="text-[var(--accent)] font-bold hover:underline">Log in</Link>
+                <p className="text-center text-[var(--text-muted)] text-[0.65rem] font-black uppercase tracking-[0.2em] mt-12 opacity-60">
+                    Already linked? <Link to="/login" className="text-[var(--accent)] hover:underline ml-2">Authorize Access</Link>
                 </p>
             </div>
         </div>
