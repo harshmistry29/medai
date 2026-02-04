@@ -12,8 +12,9 @@ app.use(express.json());
 app.use(cookieParser());
 
 // Robust CORS
+const clientUrl = process.env.CLIENT_URL ? process.env.CLIENT_URL.replace(/\/$/, '') : '*';
 const corsOptions = {
-    origin: process.env.CLIENT_URL || '*',
+    origin: clientUrl,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
