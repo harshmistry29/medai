@@ -37,30 +37,38 @@
 }
 
 .theme-noir {
-  --bg-page: #0B0B0B;
-  --bg-card: #1C1C1C;
-  --bg-accent: #3D3D3D;
-  --text-main: #F5E6B2;
-  --text-muted: #C9A24D;
-  --accent: #C9A24D;
+  --bg-page: #0A0A0A;
+  --bg-card: #141414;
+  --bg-accent: #1F1F1F;
+  --text-main: #E5D5A1;
+  /* Softer Gold */
+  --text-muted: #A68A45;
+  /* Deeper Muted Gold */
+  --accent: #D4AF37;
+  /* Metallic Gold */
 }
 
 .theme-cloud {
-  --bg-page: #F6F8FB;
+  --bg-page: #F0F4F8;
   --bg-card: #FFFFFF;
-  --bg-accent: #E4ECF7;
-  --text-main: #8FA3CC;
-  --text-muted: #B7C6E3;
-  --accent: #2563EB;
+  --bg-accent: #D9E2EC;
+  --text-main: #334E68;
+  /* Darker text for readability */
+  --text-muted: #627D98;
+  --accent: #486581;
+  /* Muted blue-grey */
 }
 
 .theme-forest {
-  --bg-page: #1E2D2F;
-  --bg-card: #3A5A40;
-  --bg-accent: #A3B18A;
-  --text-main: #F2E8CF;
-  --text-muted: #DAD7CD;
-  --accent: #A3B18A;
+  --bg-page: #F2F2EB;
+  /* Light earthy bg */
+  --bg-card: #FFFFFF;
+  --bg-accent: #E0E0D1;
+  --text-main: #354F52;
+  /* Deep forest green text */
+  --text-muted: #52796F;
+  --accent: #84A98C;
+  /* Softer sage accent */
 }
 
 .theme-arctic {

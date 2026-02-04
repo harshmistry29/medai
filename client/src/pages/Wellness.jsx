@@ -98,7 +98,7 @@ const Wellness = () => {
     return (
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] transition-colors duration-300">
             <Navbar />
-            <div className="p-6 md:p-10 pt-32">
+            <div className="p-6 md:p-10 pt-40">
                 <div className="max-w-7xl mx-auto">
                     {/* Header */}
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-6">
