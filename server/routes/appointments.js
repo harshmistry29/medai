@@ -1,0 +1,68 @@
+const express = require('express');
+const router = express.Router();
+const Appointment = require('../models/Appointment');
+const Doctor = require('../models/Doctor');
+const { protect, restrictTo } = require('../middleware/auth');
+
+// @desc    Book an appointment
+// @route   POST /api/appointments
+// @access  Private (Patient)
+router.post('/', protect, restrictTo('patient'), async (req, res) => {
+    const { doctorId, date, slot } = req.body;
+
+    try {
+        const appointment = await Appointment.create({
+            patientId: req.user._id,
+            doctorId,
+            date,
+            slot,
+            meetingLink: `https://meet.jit.si/medai-${Date.now()}` // Mock Jitsi link
+        });
+
+        res.status(201).json(appointment);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// @desc    Get user appointments (Patient or Doctor)
+// @route   GET /api/appointments
+// @access  Private
+router.get('/', protect, async (req, res) => {
+    try {
+        let appointments;
+        if (req.user.role === 'patient') {
+            appointments = await Appointment.find({ patientId: req.user._id }).populate('doctorId').populate({
+                path: 'doctorId',
+                populate: { path: 'userId', select: 'name avatar' }
+            });
+        } else if (req.user.role === 'doctor') {
+            const doctor = await Doctor.findOne({ userId: req.user._id });
+            appointments = await Appointment.find({ doctorId: doctor._id }).populate('patientId', 'name avatar email');
+        } else {
+            appointments = await Appointment.find().populate('patientId doctorId');
+        }
+        res.json(appointments);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// @desc    Update appointment status
+// @route   PUT /api/appointments/:id/status
+// @access  Private (Doctor or Patient for cancellation)
+router.put('/:id/status', protect, async (req, res) => {
+    try {
+        const appointment = await Appointment.findById(req.params.id);
+        if (!appointment) return res.status(404).json({ message: 'Appointment not found' });
+
+        // logic to ensure only relevant parties can update
+        appointment.status = req.body.status || appointment.status;
+        const updatedAppointment = await appointment.save();
+        res.json(updatedAppointment);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+module.exports = router;

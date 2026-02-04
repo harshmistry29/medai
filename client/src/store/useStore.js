@@ -1,0 +1,51 @@
+import { create } from 'zustand';
+import axios from 'axios';
+
+const API_URL = 'http://localhost:5000/api';
+
+const useStore = create((set, get) => ({
+    user: JSON.parse(localStorage.getItem('user')) || null,
+    token: localStorage.getItem('token') || null,
+    loading: false,
+    error: null,
+
+    login: async (email, password) => {
+        set({ loading: true, error: null });
+        try {
+            const { data } = await axios.post(`${API_URL}/auth/login`, { email, password });
+            localStorage.setItem('user', JSON.stringify(data));
+            localStorage.setItem('token', data.token);
+            set({ user: data, token: data.token, loading: false });
+        } catch (error) {
+            set({ error: error.response?.data?.message || 'Login failed', loading: false });
+        }
+    },
+
+    register: async (name, email, password, role) => {
+        set({ loading: true, error: null });
+        try {
+            const { data } = await axios.post(`${API_URL}/auth/register`, { name, email, password, role });
+            localStorage.setItem('user', JSON.stringify(data));
+            localStorage.setItem('token', data.token);
+            set({ user: data, token: data.token, loading: false });
+        } catch (error) {
+            set({ error: error.response?.data?.message || 'Registration failed', loading: false });
+        }
+    },
+
+    logout: () => {
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+        set({ user: null, token: null });
+    },
+
+    checkAuth: () => {
+        const user = JSON.parse(localStorage.getItem('user'));
+        const token = localStorage.getItem('token');
+        if (user && token) {
+            set({ user, token });
+        }
+    }
+}));
+
+export default useStore;

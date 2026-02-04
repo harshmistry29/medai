@@ -1,0 +1,233 @@
+2026-02-03T12:17:20.754Z - Server starting...
+2026-02-03T12:17:20.931Z - Registering routes...
+2026-02-03T12:17:20.932Z - Routes registered successfully
+2026-02-03T12:18:04.981Z - Server starting...
+2026-02-03T12:18:05.190Z - Registering routes...
+2026-02-03T12:18:05.191Z - Routes registered successfully
+2026-02-03T12:19:03.625Z - Server starting...
+2026-02-03T12:19:03.768Z - Registering routes...
+2026-02-03T12:19:03.768Z - Routes registered successfully
+2026-02-03T12:20:08.484Z - User pre-save hook started
+2026-02-03T12:20:08.486Z - Hashing password sync...
+2026-02-03T12:20:08.612Z - Password hashed successfully
+2026-02-03T12:22:27.454Z - Server starting...
+2026-02-03T12:22:27.649Z - Registering routes...
+2026-02-03T12:22:27.650Z - authRoutes type: function
+2026-02-03T12:22:27.651Z - doctorRoutes type: function
+2026-02-03T12:22:27.651Z - appointmentRoutes type: function
+2026-02-03T12:22:27.651Z - aiRoutes type: function
+2026-02-03T12:22:27.652Z - Routes registered successfully
+2026-02-03T12:24:53.481Z - Server starting...
+2026-02-03T12:24:53.713Z - Registering routes...
+2026-02-03T12:24:53.713Z - authRoutes type: function
+2026-02-03T12:24:53.714Z - doctorRoutes type: function
+2026-02-03T12:24:53.715Z - appointmentRoutes type: function
+2026-02-03T12:24:53.715Z - aiRoutes type: function
+2026-02-03T12:24:53.716Z - Routes registered successfully
+2026-02-03T12:25:49.463Z - Server starting...
+2026-02-03T12:25:49.599Z - Registering routes...
+2026-02-03T12:25:49.600Z - authRoutes type: function
+2026-02-03T12:25:49.600Z - doctorRoutes type: function
+2026-02-03T12:25:49.601Z - appointmentRoutes type: function
+2026-02-03T12:25:49.601Z - aiRoutes type: function
+2026-02-03T12:25:49.601Z - Routes registered successfully
+2026-02-03T12:26:49.120Z - Server starting...
+2026-02-03T12:26:49.302Z - Registering routes...
+2026-02-03T12:26:49.303Z - authRoutes type: function
+2026-02-03T12:26:49.303Z - doctorRoutes type: function
+2026-02-03T12:26:49.304Z - appointmentRoutes type: function
+2026-02-03T12:26:49.304Z - aiRoutes type: function
+2026-02-03T12:26:49.304Z - Routes registered successfully
+2026-02-03T12:27:42.872Z - Server starting...
+2026-02-03T12:27:43.000Z - Registering routes...
+2026-02-03T12:27:43.001Z - authRoutes type: function
+2026-02-03T12:27:43.001Z - doctorRoutes type: function
+2026-02-03T12:27:43.001Z - appointmentRoutes type: function
+2026-02-03T12:27:43.001Z - aiRoutes type: function
+2026-02-03T12:27:43.002Z - Routes registered successfully
+2026-02-03T12:28:10.375Z - 2026-02-03T12:28:10.374Z - POST /api/auth/register
+2026-02-03T12:28:10.376Z - Registration attempt for test1770121690342@example.com
+2026-02-03T12:28:10.743Z - Hashing password in route...
+2026-02-03T12:30:57.834Z - 2026-02-03T12:30:57.833Z - POST /api/auth/register
+2026-02-03T12:30:57.835Z - Registration attempt for harshmistry662@gmail.com
+2026-02-03T12:30:57.884Z - Hashing password in route...
+2026-02-03T12:30:58.124Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T12:31:08.523Z - 2026-02-03T12:31:08.522Z - POST /api/auth/register
+2026-02-03T12:31:08.524Z - Registration attempt for harshmistry@gmail.com
+2026-02-03T12:31:08.569Z - Hashing password in route...
+2026-02-03T12:31:08.814Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T12:31:15.238Z - 2026-02-03T12:31:15.237Z - POST /api/auth/register
+2026-02-03T12:31:15.239Z - Registration attempt for harshmistry@gmail.com
+2026-02-03T12:31:15.288Z - Hashing password in route...
+2026-02-03T12:31:15.523Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T12:31:26.037Z - 2026-02-03T12:31:26.036Z - POST /api/auth/register
+2026-02-03T12:31:26.038Z - Registration attempt for harsh@gmail.com
+2026-02-03T12:31:26.079Z - Hashing password in route...
+2026-02-03T12:31:26.316Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T12:31:30.994Z - 2026-02-03T12:31:30.993Z - POST /api/auth/register
+2026-02-03T12:31:30.995Z - Registration attempt for harsh@gmail.com
+2026-02-03T12:31:31.109Z - Hashing password in route...
+2026-02-03T12:31:31.389Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T12:32:27.406Z - 2026-02-03T12:32:27.406Z - POST /api/auth/login
+2026-02-03T12:32:29.193Z - 2026-02-03T12:32:29.192Z - POST /api/auth/login
+2026-02-03T12:33:05.093Z - 2026-02-03T12:33:05.092Z - POST /api/auth/login
+2026-02-03T12:33:08.384Z - 2026-02-03T12:33:08.382Z - POST /api/auth/register
+2026-02-03T12:33:08.385Z - Registration attempt for harsh@gmail.com
+2026-02-03T12:33:08.428Z - Hashing password in route...
+2026-02-03T12:33:08.685Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T12:34:01.353Z - 2026-02-03T12:34:01.352Z - POST /api/auth/register
+2026-02-03T12:34:01.354Z - Registration attempt for 123@gmail.com
+2026-02-03T12:34:01.402Z - Hashing password in route...
+2026-02-03T12:34:01.616Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T12:34:07.040Z - 2026-02-03T12:34:07.039Z - POST /api/auth/register
+2026-02-03T12:34:07.041Z - Registration attempt for 123@gmail.com
+2026-02-03T12:34:07.076Z - Hashing password in route...
+2026-02-03T12:34:07.319Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T14:14:52.477Z - 2026-02-03T14:14:52.473Z - POST /api/auth/login
+2026-02-03T14:15:13.162Z - 2026-02-03T14:15:13.162Z - POST /api/auth/register
+2026-02-03T14:15:13.163Z - Registration attempt for hasdhjs@gmail.com
+2026-02-03T14:15:14.462Z - Hashing password in route...
+2026-02-03T14:15:16.085Z - ERROR STACK: MongoServerError: E11000 duplicate key error collection: test.users index: username_1 dup key: { username: null }
+    at InsertOneOperation.handleOk (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\insert.js:51:19)
+    at tryOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:216:34)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async executeOperation (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\operations\execute_operation.js:80:16)
+    at async Collection.insertOne (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongodb\lib\collection.js:154:16)
+    at async model.$__save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:398:16)
+    at async model.save (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:609:5)
+    at async C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2714:9
+    at async Promise.all (index 0)
+    at async Function.create (C:\Users\harsh\OneDrive\Documents\vibe_code\server\node_modules\mongoose\lib\model.js:2699:11)
+2026-02-03T14:18:57.227Z - 2026-02-03T14:18:57.227Z - POST /api/auth/register
+2026-02-03T14:18:57.228Z - Registration attempt for harshmistry662@gmail.com
+2026-02-03T14:18:58.570Z - Hashing password in route...
+2026-02-03T14:19:34.733Z - 2026-02-03T14:19:34.732Z - GET /api/doctors
+2026-02-03T14:19:36.181Z - 2026-02-03T14:19:36.180Z - GET /api/doctors
+2026-02-03T14:19:43.096Z - 2026-02-03T14:19:43.096Z - GET /api/appointments
+2026-02-03T14:19:43.175Z - 2026-02-03T14:19:43.175Z - GET /api/appointments
+2026-02-03T14:19:48.611Z - 2026-02-03T14:19:48.611Z - GET /api/doctors
+2026-02-03T14:19:49.163Z - 2026-02-03T14:19:49.162Z - GET /api/doctors
+2026-02-03T14:20:28.449Z - 2026-02-03T14:20:28.449Z - GET /api/appointments
+2026-02-03T14:20:28.529Z - 2026-02-03T14:20:28.528Z - GET /api/appointments
+2026-02-03T14:22:10.531Z - 2026-02-03T14:22:10.531Z - POST /api/ai/chat
+2026-02-03T14:22:13.858Z - 2026-02-03T14:22:13.858Z - POST /api/ai/chat
+2026-02-03T14:22:24.570Z - 2026-02-03T14:22:24.569Z - GET /api/doctors
+2026-02-03T14:22:24.614Z - 2026-02-03T14:22:24.613Z - GET /api/doctors
+2026-02-03T14:22:51.029Z - 2026-02-03T14:22:51.028Z - POST /api/auth/register
+2026-02-03T14:22:51.030Z - Registration attempt for doc@gmail.com
+2026-02-03T14:22:51.068Z - Hashing password in route...
+2026-02-03T14:23:08.324Z - 2026-02-03T14:23:08.323Z - GET /api/doctors
+2026-02-03T14:23:08.370Z - 2026-02-03T14:23:08.370Z - GET /api/doctors
+2026-02-03T14:23:19.108Z - 2026-02-03T14:23:19.108Z - POST /api/auth/login
+2026-02-03T14:23:21.192Z - 2026-02-03T14:23:21.192Z - GET /api/doctors
+2026-02-03T14:23:21.241Z - 2026-02-03T14:23:21.240Z - GET /api/doctors
+2026-02-03T14:23:39.250Z - 2026-02-03T14:23:39.250Z - POST /api/ai/predict
+2026-02-03T14:24:04.798Z - 2026-02-03T14:24:04.798Z - POST /api/ai/predict
+2026-02-03T14:24:13.128Z - 2026-02-03T14:24:13.127Z - POST /api/ai/predict
+2026-02-03T14:24:14.118Z - 2026-02-03T14:24:14.118Z - POST /api/ai/predict
+2026-02-03T14:24:18.764Z - 2026-02-03T14:24:18.764Z - GET /api/appointments
+2026-02-03T14:24:18.841Z - 2026-02-03T14:24:18.841Z - GET /api/appointments
+2026-02-03T14:28:36.208Z - 2026-02-03T14:28:36.208Z - GET /api/doctors
+2026-02-03T14:28:36.581Z - 2026-02-03T14:28:36.580Z - GET /api/doctors
+2026-02-03T14:28:42.595Z - 2026-02-03T14:28:42.594Z - GET /api/appointments
+2026-02-03T14:28:46.061Z - 2026-02-03T14:28:46.058Z - GET /api/appointments
+2026-02-03T14:28:52.231Z - 2026-02-03T14:28:52.231Z - GET /api/doctors
+2026-02-03T14:28:53.775Z - 2026-02-03T14:28:53.774Z - GET /api/doctors
+2026-02-03T14:29:25.581Z - 2026-02-03T14:29:25.581Z - GET /api/appointments
+2026-02-03T14:29:27.698Z - 2026-02-03T14:29:27.698Z - GET /api/appointments
+2026-02-03T14:29:37.127Z - 2026-02-03T14:29:37.126Z - GET /api/doctors
+2026-02-03T14:29:38.583Z - 2026-02-03T14:29:38.583Z - GET /api/doctors
+2026-02-03T14:34:51.286Z - 2026-02-03T14:34:51.285Z - POST /api/ai/predict
+2026-02-03T14:34:59.778Z - 2026-02-03T14:34:59.778Z - GET /api/appointments
+2026-02-03T14:35:04.496Z - 2026-02-03T14:35:04.496Z - GET /api/appointments
+2026-02-03T14:40:00.976Z - 2026-02-03T14:40:00.976Z - GET /api/doctors
+2026-02-03T14:40:01.014Z - 2026-02-03T14:40:01.014Z - GET /api/doctors
+2026-02-03T14:40:19.167Z - 2026-02-03T14:40:19.167Z - POST /api/ai/predict
+2026-02-03T14:40:23.039Z - 2026-02-03T14:40:23.037Z - POST /api/ai/predict
+2026-02-03T14:40:27.352Z - 2026-02-03T14:40:27.351Z - GET /api/appointments
+2026-02-03T14:40:27.431Z - 2026-02-03T14:40:27.431Z - GET /api/appointments
+2026-02-03T14:43:03.972Z - 2026-02-03T14:43:03.971Z - POST /api/ai/predict
+2026-02-03T14:44:17.495Z - 2026-02-03T14:44:17.494Z - GET /api/appointments
+2026-02-03T14:44:19.660Z - 2026-02-03T14:44:19.660Z - GET /api/appointments
+2026-02-03T14:44:21.509Z - 2026-02-03T14:44:21.508Z - GET /api/doctors
+2026-02-03T14:44:21.556Z - 2026-02-03T14:44:21.555Z - GET /api/doctors

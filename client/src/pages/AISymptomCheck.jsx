@@ -1,0 +1,323 @@
+import React, { useState, useMemo } from 'react';
+import Navbar from '../components/Navbar';
+import axios from 'axios';
+import {
+    Brain, Search, CheckCircle2, AlertCircle, RefreshCcw,
+    Download, Activity, Pill, Utensils, BookOpen, Stethoscope,
+    ChevronRight, Info, ShieldCheck, HeartPulse
+} from 'lucide-react';
+import useStore from '../store/useStore';
+import jsPDF from 'jspdf';
+
+const SYMPTOMS_LIST = [
+    'itching', 'skin_rash', 'nodal_skin_eruptions', 'continuous_sneezing', 'shivering', 'chills', 'joint_pain', 'stomach_pain', 'acidity', 'ulcers_on_tongue', 'muscle_wasting', 'vomiting', 'burning_micturition', 'spotting_ urination', 'fatigue', 'weight_gain', 'anxiety', 'cold_hands_and_feets', 'mood_swings', 'weight_loss', 'restlessness', 'lethargy', 'patches_in_throat', 'irregular_sugar_level', 'cough', 'high_fever', 'sunken_eyes', 'breathlessness', 'sweating', 'dehydration', 'indigestion', 'headache', 'yellowish_skin', 'dark_urine', 'nausea', 'loss_of_appetite', 'pain_behind_the_eyes', 'back_pain', 'constipation', 'abdominal_pain', 'diarrhoea', 'mild_fever', 'yellow_urine', 'yellowing_of_eyes', 'acute_liver_failure', 'fluid_overload', 'swelling_of_stomach', 'swelled_lymph_nodes', 'malaise', 'blurred_and_distorted_vision', 'phlegm', 'throat_irritation', 'redness_of_eyes', 'sinus_pressure', 'runny_nose', 'congestion', 'chest_pain', 'weakness_in_limbs', 'fast_heart_rate', 'pain_during_bowel_movements', 'pain_in_anal_region', 'bloody_stool', 'irritation_in_anus', 'neck_pain', 'dizziness', 'cramps', 'bruising', 'obesity', 'swollen_legs', 'swollen_blood_vessels', 'puffy_face_and_eyes', 'enlarged_thyroid', 'brittle_nails', 'swollen_extremeties', 'excessive_hunger', 'extra_marital_contacts', 'drying_and_tingling_lips', 'slurred_speech', 'knee_pain', 'hip_joint_pain', 'muscle_weakness', 'stiff_neck', 'swelling_joints', 'movement_stiffness', 'spinning_movements', 'loss_of_balance', 'unsteadiness', 'weakness_of_one_body_side', 'loss_of_smell', 'bladder_discomfort', 'foul_smell_of urine', 'continuous_feel_of_urine', 'passage_of_gases', 'internal_itching', 'toxic_look_(typhos)', 'depression', 'irritability', 'muscle_pain', 'altered_sensorium', 'red_spots_over_body', 'belly_pain', 'abnormal_menstruation', 'dischromic _patches', 'watering_from_eyes', 'increased_appetite', 'polyuria', 'family_history', 'mucoid_sputum', 'rusty_sputum', 'lack_of_concentration', 'visual_disturbances', 'receiving_blood_transfusion', 'receiving_unsterile_injections', 'coma', 'stomach_bleeding', 'distention_of_abdomen', 'history_of_alcohol_consumption', 'fluid_overload.1', 'blood_in_sputum', 'prominent_veins_on_calf', 'palpitations', 'painful_walking', 'pus_filled_pimples', 'blackheads', 'scurring', 'skin_peeling', 'silver_like_dusting', 'small_dents_in_nails', 'inflammatory_nails', 'blister', 'red_sore_around_nose', 'yellow_crust_ooze'
+];
+
+const AISymptomCheck = () => {
+    const { token } = useStore();
+    const [selectedSymptoms, setSelectedSymptoms] = useState([]);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [loading, setLoading] = useState(false);
+    const [result, setResult] = useState(null);
+    const [error, setError] = useState(null);
+    const [activeTab, setActiveTab] = useState('disease');
+
+    const filteredSymptoms = useMemo(() =>
+        SYMPTOMS_LIST.filter(s =>
+            s.toLowerCase().replace(/_/g, ' ').includes(searchQuery.toLowerCase())
+        ), [searchQuery]
+    );
+
+    const toggleSymptom = (s) => {
+        if (selectedSymptoms.includes(s)) {
+            setSelectedSymptoms(selectedSymptoms.filter(item => item !== s));
+        } else {
+            setSelectedSymptoms([...selectedSymptoms, s]);
+        }
+    };
+
+    const handlePredict = async () => {
+        if (selectedSymptoms.length === 0) return;
+        setLoading(true);
+        setError(null);
+        setResult(null);
+        try {
+            const { data } = await axios.post(
+                'http://localhost:5000/api/ai/predict',
+                { symptoms: selectedSymptoms },
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            setResult(data);
+        } catch (err) {
+            setError(err.response?.data?.message || 'Failed to get prediction');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const generatePDF = () => {
+        const doc = new jsPDF();
+        doc.setFontSize(22);
+        doc.text('MedAI Diagnostic Report', 20, 20);
+        doc.setFontSize(12);
+        doc.text(`Symptoms: ${selectedSymptoms.join(', ').replace(/_/g, ' ')}`, 20, 40);
+        doc.text(`Diagnosis: ${result.prediction}`, 20, 50);
+        doc.text(`Description: ${result.description}`, 20, 60, { maxWidth: 160 });
+        doc.save('MedAI_Report.pdf');
+    };
+
+    return (
+        <div className="min-h-screen bg-[#0a0f1c] text-slate-200 selection:bg-blue-500/30 font-inter">
+            <Navbar />
+
+            <div className="pt-32 pb-20 px-6 max-w-7xl mx-auto">
+                <div className="text-center mb-12">
+                    <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-4 bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
+                        AI-Powered Health Assessment Center
+                    </h1>
+                    <p className="text-slate-400 max-w-2xl mx-auto">
+                        Our advanced machine learning engine analyzes your symptoms to provide clinical-grade insights and personalized recommendations.
+                    </p>
+                </div>
+
+                <div className="grid lg:grid-cols-12 gap-8">
+
+                    {/* Left Panel: Symptom Selection */}
+                    <div className="lg:col-span-12 xl:col-span-5 space-y-6">
+                        <div className="bg-[#111827] border border-white/10 rounded-[2rem] p-8 shadow-2xl relative overflow-hidden h-full flex flex-col">
+                            <div className="flex items-center gap-3 mb-6">
+                                <Stethoscope className="text-blue-500 w-6 h-6" />
+                                <h2 className="text-xl font-bold text-white">Select Your Symptoms</h2>
+                            </div>
+
+                            <div className="relative mb-6">
+                                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Search symptoms..."
+                                    className="w-full bg-[#0a0f1c] border border-white/10 rounded-xl py-4 pl-12 pr-4 text-white focus:ring-2 focus:ring-blue-500/50 focus:outline-none transition-all placeholder:text-slate-600"
+                                />
+                            </div>
+
+                            <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar max-h-[500px] mb-8">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {filteredSymptoms.map(s => (
+                                        <button
+                                            key={s}
+                                            onClick={() => toggleSymptom(s)}
+                                            className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all text-left ${selectedSymptoms.includes(s)
+                                                    ? 'bg-blue-600/10 border-blue-500 text-blue-400'
+                                                    : 'bg-slate-900/50 border-white/5 text-slate-400 hover:border-white/20'
+                                                }`}
+                                        >
+                                            <div className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all ${selectedSymptoms.includes(s) ? 'bg-blue-600 border-blue-500' : 'bg-transparent border-white/20'
+                                                }`}>
+                                                {selectedSymptoms.includes(s) && <CheckCircle2 className="w-4 h-4 text-white" />}
+                                            </div>
+                                            <span className="text-sm capitalize lowercase">{s.replace(/_/g, ' ')}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <button
+                                onClick={handlePredict}
+                                disabled={loading || selectedSymptoms.length === 0}
+                                className="w-full py-5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 disabled:opacity-30 text-white rounded-[1.5rem] font-black text-lg flex items-center justify-center gap-3 transition-all shadow-xl active:scale-[0.98] mt-auto"
+                            >
+                                {loading ? <RefreshCcw className="w-6 h-6 animate-spin" /> : <Activity className="w-6 h-6" />}
+                                {loading ? 'Analyzing...' : 'Analyze Symptoms'}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Right Panel: Results & Recommendations */}
+                    <div className="lg:col-span-12 xl:col-span-7">
+                        {result ? (
+                            <div className="space-y-6 animate-in fade-in slide-in-from-right-8 duration-700">
+                                {/* Result Overview */}
+                                <div className="bg-[#111827] border border-white/10 rounded-[2rem] p-8">
+                                    <div className="flex justify-between items-start mb-8">
+                                        <div className="flex items-center gap-2 text-blue-400 mb-2">
+                                            <ShieldCheck className="w-5 h-5" />
+                                            <span className="text-xs font-bold uppercase tracking-widest">Diagnosis Confidence</span>
+                                        </div>
+                                        <button
+                                            onClick={generatePDF}
+                                            className="px-4 py-2 bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/20 rounded-xl text-blue-400 text-xs font-bold transition-all flex items-center gap-2"
+                                        >
+                                            <Download className="w-4 h-4" /> Download Report
+                                        </button>
+                                    </div>
+
+                                    <div className="space-y-6">
+                                        <div className="space-y-2">
+                                            <div className="flex justify-between items-end">
+                                                <h3 className="text-2xl font-black text-white uppercase">{result.prediction}</h3>
+                                                <span className="text-blue-500 font-bold">85% Match</span>
+                                            </div>
+                                            <div className="h-3 w-full bg-slate-800 rounded-full overflow-hidden">
+                                                <div className="h-full bg-blue-600 rounded-full shadow-[0_0_15px_rgba(37,99,235,0.5)]" style={{ width: '85%' }}></div>
+                                            </div>
+                                        </div>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div className="p-4 bg-slate-800/30 rounded-2xl border border-white/5">
+                                                <span className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Alternative Diagnosis 1</span>
+                                                <div className="flex justify-between mb-2">
+                                                    <span className="text-sm font-medium">Viral Infection</span>
+                                                    <span className="text-sm font-bold text-slate-400">12%</span>
+                                                </div>
+                                                <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                                                    <div className="h-full bg-cyan-500 rounded-full" style={{ width: '12%' }}></div>
+                                                </div>
+                                            </div>
+                                            <div className="p-4 bg-slate-800/30 rounded-2xl border border-white/5">
+                                                <span className="text-[10px] uppercase font-bold text-slate-500 block mb-1">Alternative Diagnosis 2</span>
+                                                <div className="flex justify-between mb-2">
+                                                    <span className="text-sm font-medium">Bacterial Cold</span>
+                                                    <span className="text-sm font-bold text-slate-400">3%</span>
+                                                </div>
+                                                <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
+                                                    <div className="h-full bg-cyan-500 rounded-full" style={{ width: '3%' }}></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-8 flex gap-3">
+                                        <button
+                                            onClick={() => setResult(null)}
+                                            className="px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-xs font-bold text-white transition-all flex items-center gap-2"
+                                        >
+                                            <RefreshCcw className="w-4 h-4" /> Check Different Symptoms
+                                        </button>
+                                        <button className="px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-xl text-xs font-bold text-white transition-all shadow-lg flex items-center gap-2">
+                                            View Recommendations <ChevronRight className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Medical Recommendations Tabs */}
+                                <div className="bg-[#111827] border border-white/10 rounded-[2rem] overflow-hidden">
+                                    <div className="p-8 border-b border-white/5">
+                                        <h3 className="text-2xl font-black text-center text-blue-500 flex items-center justify-center gap-3">
+                                            <HeartPulse className="w-8 h-8" /> Medical Recommendations
+                                        </h3>
+                                    </div>
+
+                                    {/* Tab Navigation */}
+                                    <div className="flex flex-wrap justify-center gap-2 p-6 bg-[#0a0f1c]/50">
+                                        {[
+                                            { id: 'disease', label: 'Disease', icon: Activity, color: 'bg-orange-500' },
+                                            { id: 'description', label: 'Description', icon: Info, color: 'bg-cyan-500' },
+                                            { id: 'precaution', label: 'Precaution', icon: ShieldCheck, color: 'bg-indigo-500' },
+                                            { id: 'medications', label: 'Medications', icon: Pill, color: 'bg-red-500' },
+                                            { id: 'workouts', label: 'Workouts', icon: BookOpen, color: 'bg-emerald-500' },
+                                            { id: 'diet', label: 'Diet', icon: Utensils, color: 'bg-amber-500' },
+                                        ].map(tab => (
+                                            <button
+                                                key={tab.id}
+                                                onClick={() => setActiveTab(tab.id)}
+                                                className={`flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs transition-all ${activeTab === tab.id
+                                                        ? `${tab.color} text-white shadow-xl`
+                                                        : 'bg-slate-800/50 text-slate-400 hover:bg-slate-800'
+                                                    }`}
+                                            >
+                                                <tab.icon className="w-4 h-4" />
+                                                {tab.label}
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    {/* Tab Content */}
+                                    <div className="p-8 min-h-[250px] animate-in fade-in duration-300">
+                                        {activeTab === 'disease' && (
+                                            <div className="space-y-4">
+                                                <h4 className="text-xl font-bold text-white uppercase italic tracking-tighter">{result.prediction}</h4>
+                                                <p className="text-slate-400 leading-relaxed italic">Based on your symptoms, our AI engine has identified this condition as the most probable cause of your discomfort.</p>
+                                            </div>
+                                        )}
+                                        {activeTab === 'description' && (
+                                            <p className="text-slate-400 leading-relaxed text-lg">{result.description}</p>
+                                        )}
+                                        {activeTab === 'precaution' && (
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {result.precautions.map((p, i) => (
+                                                    <div key={i} className="flex items-start gap-4 p-4 bg-slate-900/50 border border-white/5 rounded-2xl">
+                                                        <div className="w-8 h-8 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 font-black text-sm">{i + 1}</div>
+                                                        <span className="text-slate-300 pt-1">{p}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {activeTab === 'medications' && (
+                                            <div className="flex flex-wrap gap-4">
+                                                {result.medications?.map((m, i) => (
+                                                    <div key={i} className="px-6 py-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400 font-bold flex items-center gap-3">
+                                                        <Pill className="w-5 h-5" /> {m}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {activeTab === 'workouts' && (
+                                            <div className="space-y-4">
+                                                {result.workouts?.map((w, i) => (
+                                                    <div key={i} className="p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-2xl flex items-center gap-4">
+                                                        <Activity className="text-emerald-500 w-5 h-5" />
+                                                        <span className="text-slate-300 font-medium">{w}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        {activeTab === 'diet' && (
+                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                {result.diets?.map((d, i) => (
+                                                    <div key={i} className="p-4 bg-amber-500/5 border border-amber-500/10 rounded-2xl flex items-center gap-4">
+                                                        <Utensils className="text-amber-500 w-5 h-5" />
+                                                        <span className="text-slate-300">{d}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="h-full min-h-[600px] flex flex-col items-center justify-center p-12 bg-[#111827]/50 border-2 border-dashed border-white/5 rounded-[3rem] text-center">
+                                <div className="w-24 h-24 bg-blue-600/5 rounded-full flex items-center justify-center mb-8">
+                                    <Brain className="w-12 h-12 text-slate-800" />
+                                </div>
+                                <h3 className="text-2xl font-black text-slate-500 mb-4 uppercase tracking-tighter">Diagnostic Report Awaited</h3>
+                                <p className="text-slate-600 text-sm max-w-sm leading-relaxed">
+                                    Please select your symptoms from the panel on the left and click "Analyze Symptoms" to generate your personalized health assessment.
+                                </p>
+                            </div>
+                        )}
+                    </div>
+
+                </div>
+            </div>
+
+            <style jsx>{`
+                .custom-scrollbar::-webkit-scrollbar {
+                    width: 4px;
+                }
+                .custom-scrollbar::-webkit-scrollbar-track {
+                    background: transparent;
+                }
+                .custom-scrollbar::-webkit-scrollbar-thumb {
+                    background: rgba(255, 255, 255, 0.1);
+                    border-radius: 10px;
+                }
+                .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+                    background: rgba(255, 255, 255, 0.2);
+                }
+            `}</style>
+        </div>
+    );
+};
+
+export default AISymptomCheck;

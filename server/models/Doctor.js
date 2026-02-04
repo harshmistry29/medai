@@ -1,0 +1,23 @@
+const mongoose = require('mongoose');
+
+const doctorSchema = new mongoose.Schema({
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    specialty: { type: String, required: true },
+    experience: { type: Number, default: 0 },
+    bio: { type: String, default: '' },
+    fees: { type: Number, required: true },
+    location: { type: String, required: true },
+    isApproved: { type: Boolean, default: false },
+    availableSlots: [{
+        day: { type: String }, // e.g., 'Monday'
+        times: [String] // e.g., ['09:00', '10:00']
+    }],
+    rating: { type: Number, default: 0 },
+    reviews: [{
+        userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+        comment: String,
+        rating: Number
+    }]
+}, { timestamps: true });
+
+module.exports = mongoose.model('Doctor', doctorSchema);
