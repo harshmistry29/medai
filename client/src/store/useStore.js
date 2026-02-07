@@ -25,10 +25,12 @@ const useStore = create((set, get) => ({
         }
     },
 
-    register: async (name, email, password, role) => {
+    register: async (name, email, password, role, extraData = {}) => {
         set({ loading: true, error: null });
         try {
-            const { data } = await axios.post(`${API_URL}/auth/register`, { name, email, password, role });
+            const { data } = await axios.post(`${API_URL}/auth/register`, {
+                name, email, password, role, ...extraData
+            });
             localStorage.setItem('user', JSON.stringify(data));
             localStorage.setItem('token', data.token);
             set({ user: data, token: data.token, loading: false });

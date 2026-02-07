@@ -13,7 +13,7 @@ const Doctor = require('../models/Doctor');
 // @route   POST /api/auth/register
 // @access  Public
 router.post('/register', async (req, res) => {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, specialty, fees, experience, location, verificationDocs } = req.body;
     console.log(`Registration attempt for: ${email}`);
 
     try {
@@ -31,15 +31,16 @@ router.post('/register', async (req, res) => {
         });
 
         if (user) {
-            // If user is a doctor, create a default doctor profile
+            // If user is a doctor, create a custom doctor profile
             if (user.role === 'doctor') {
                 await Doctor.create({
                     userId: user._id,
-                    specialty: 'General Practice', // Default
-                    fees: 100, // Default
-                    location: 'Remote', // Default
-                    isApproved: true, // Auto-approve for now as per user request to show up
-                    experience: 5
+                    specialty: specialty || 'General Practice',
+                    fees: fees || 100,
+                    location: location || 'Remote',
+                    experience: experience || 0,
+                    isApproved: false, // Default to false, manual verification needed
+                    verificationDocs: verificationDocs || [] // Dummy docs from frontend
                 });
             }
 

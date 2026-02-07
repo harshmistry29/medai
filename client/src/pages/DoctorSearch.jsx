@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import axios from 'axios';
-import { Search, MapPin, Star, Clock, Calendar, CheckCircle, X, Activity, User, Video, Users, AlertTriangle } from 'lucide-react';
+import { Search, MapPin, Star, Clock, Calendar, CheckCircle, X, Activity, User, Video, Users, AlertTriangle, ShieldCheck } from 'lucide-react';
 import useStore from '../store/useStore';
 
 const DoctorSearch = () => {
@@ -123,8 +123,8 @@ const DoctorSearch = () => {
                                             </div>
                                         </div>
                                         <div>
-                                            <h3 className="text-2xl font-black text-[var(--text-main)] italic tracking-tight mb-1 uppercase">
-                                                DR. {doctor.userId?.name?.split(' ').pop() || 'Specialist'}
+                                            <h3 className="text-2xl font-black text-[var(--text-main)] italic tracking-tight mb-1 uppercase flex items-center gap-2">
+                                                DR. {doctor.userId?.name?.split(' ').pop() || 'Specialist'} {doctor.isApproved && <ShieldCheck className="w-5 h-5 text-[var(--accent)] fill-[var(--accent)]/10" />}
                                             </h3>
                                             <span className="text-[0.6rem] font-black text-[var(--accent)] uppercase tracking-[0.2em] bg-[var(--accent)]/10 px-3 py-1 rounded-lg border border-[var(--accent)]/20">
                                                 {doctor.specialty}

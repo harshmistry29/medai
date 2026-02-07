@@ -13,6 +13,11 @@ const doctorSchema = new mongoose.Schema({
         times: [String] // e.g., ['09:00', '10:00']
     }],
     rating: { type: Number, default: 0 },
+    verificationDocs: [{
+        type: { type: String }, // e.g., 'License', 'Degree'
+        url: { type: String },
+        uploadedAt: { type: Date, default: Date.now }
+    }],
     reviews: [{
         userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
         comment: String,

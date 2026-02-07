@@ -26,12 +26,19 @@ const Navbar = () => {
                 </Link>
 
                 <div className="hidden md:flex items-center gap-10">
-                    {[
-                        { name: 'Doctors', path: '/doctors' },
-                        { name: 'Diagnostics', path: '/ai-check' },
-                        { name: 'Wellness', path: '/wellness' },
-                        { name: 'Console', path: '/dashboard' }
-                    ].map((item) => (
+                    {(user?.role === 'doctor'
+                        ? [
+                            { name: 'Appointments', path: '/doctor-dashboard' },
+                            { name: 'Patient Logs', path: '/doctor-patients' },
+                            { name: 'Profile', path: '/doctor-profile' }
+                        ]
+                        : [
+                            { name: 'Doctors', path: '/doctors' },
+                            { name: 'Diagnostics', path: '/ai-check' },
+                            { name: 'Wellness', path: '/wellness' },
+                            { name: 'Console', path: '/dashboard' }
+                        ]
+                    ).map((item) => (
                         <Link
                             key={item.path}
                             to={item.path}
