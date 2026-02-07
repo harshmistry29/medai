@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import axios from 'axios';
-import { Search, MapPin, Star, Clock, Calendar, CheckCircle, X, Activity, User } from 'lucide-react';
+import { Search, MapPin, Star, Clock, Calendar, CheckCircle, X, Activity, User, Video, Users, AlertTriangle } from 'lucide-react';
 import useStore from '../store/useStore';
 
 const DoctorSearch = () => {
@@ -10,6 +10,9 @@ const DoctorSearch = () => {
     const [selectedDoctor, setSelectedDoctor] = useState(null);
     const [bookingDate, setBookingDate] = useState('');
     const [bookingSlot, setBookingSlot] = useState('');
+    const [consultationType, setConsultationType] = useState('video');
+    const [patientNotes, setPatientNotes] = useState('');
+    const [isUrgent, setIsUrgent] = useState(false);
     const [bookingSuccess, setBookingSuccess] = useState(false);
     const { token } = useStore();
 
@@ -37,7 +40,10 @@ const DoctorSearch = () => {
                 {
                     doctorId: selectedDoctor._id,
                     date: bookingDate,
-                    slot: bookingSlot
+                    slot: bookingSlot,
+                    consultationType,
+                    patientNotes,
+                    isUrgent
                 },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -45,6 +51,10 @@ const DoctorSearch = () => {
             setTimeout(() => {
                 setBookingSuccess(false);
                 setSelectedDoctor(null);
+                setBookingDate('');
+                setBookingSlot('');
+                setPatientNotes('');
+                setIsUrgent(false);
             }, 3000);
         } catch (error) {
             alert('Booking failed. Please try again.');
@@ -197,25 +207,57 @@ const DoctorSearch = () => {
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mb-4 ml-1 opacity-50">Select Orbit Date</label>
-                                    <input
-                                        type="date"
-                                        onChange={(e) => setBookingDate(e.target.value)}
-                                        className="w-full bg-[var(--bg-card)] border border-white/5 rounded-2xl px-6 py-4 text-[var(--text-main)] font-black uppercase tracking-widest text-xs focus:ring-2 focus:ring-[var(--accent)]/50 outline-none transition-all shadow-2xl"
-                                    />
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div className="space-y-4">
+                                        <label className="block text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.25em] ml-1 opacity-50">Orbit Date</label>
+                                        <input
+                                            type="date"
+                                            onChange={(e) => setBookingDate(e.target.value)}
+                                            className="w-full bg-[var(--bg-card)] border border-white/5 rounded-2xl px-6 py-4 text-[var(--text-main)] font-black uppercase tracking-widest text-[0.6rem] focus:ring-2 focus:ring-[var(--accent)]/50 outline-none transition-all shadow-2xl"
+                                        />
+                                    </div>
+                                    <div className="space-y-4">
+                                        <label className="block text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.25em] ml-1 opacity-50">Sequence Urgency</label>
+                                        <button
+                                            onClick={() => setIsUrgent(!isUrgent)}
+                                            className={`w-full py-4 rounded-2xl flex items-center justify-center gap-3 border transition-all ${isUrgent ? 'bg-red-500/20 border-red-500 text-red-500 shadow-[0_0_30px_rgba(239,68,68,0.2)]' : 'bg-[var(--bg-accent)]/40 border-white/5 text-[var(--text-muted)]'}`}
+                                        >
+                                            <AlertTriangle size={14} />
+                                            <span className="text-[0.6rem] font-black uppercase tracking-widest">{isUrgent ? 'Urgent' : 'Routine'}</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <label className="block text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.25em] ml-1 opacity-50">Consultation Protocol</label>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <button
+                                            onClick={() => setConsultationType('video')}
+                                            className={`py-4 rounded-2xl flex items-center justify-center gap-3 border transition-all ${consultationType === 'video' ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-xl' : 'bg-[var(--bg-accent)]/40 border-white/5 text-[var(--text-muted)]'}`}
+                                        >
+                                            <Video size={14} />
+                                            <span className="text-[0.6rem] font-black uppercase tracking-widest">Digital Sync</span>
+                                        </button>
+                                        <button
+                                            onClick={() => setConsultationType('in-person')}
+                                            className={`py-4 rounded-2xl flex items-center justify-center gap-3 border transition-all ${consultationType === 'in-person' ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-xl' : 'bg-[var(--bg-accent)]/40 border-white/5 text-[var(--text-muted)]'}`}
+                                        >
+                                            <Users size={14} />
+                                            <span className="text-[0.6rem] font-black uppercase tracking-widest">In-Person</span>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div>
-                                    <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mb-4 ml-1 opacity-50">Time Slot Assignment</label>
-                                    <div className="grid grid-cols-2 gap-4">
+                                    <label className="block text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.25em] mb-4 ml-1 opacity-50">Time Slot Assignment</label>
+                                    <div className="grid grid-cols-3 gap-3">
                                         {['09:00 AM', '10:00 AM', '11:00 AM', '02:00 PM', '03:00 PM', '04:00 PM'].map(slot => (
                                             <button
                                                 key={slot}
                                                 onClick={() => setBookingSlot(slot)}
-                                                className={`py-4 rounded-2xl text-[0.6rem] font-black uppercase tracking-[0.2em] border transition-all ${bookingSlot === slot
-                                                    ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-xl shadow-[var(--accent)]/30 scale-[1.02]'
-                                                    : 'bg-[var(--bg-accent)]/40 border-white/5 text-[var(--text-muted)] hover:border-[var(--accent)]/30'
+                                                className={`py-3 rounded-xl text-[0.55rem] font-black uppercase tracking-[0.15em] border transition-all ${bookingSlot === slot
+                                                    ? 'bg-[var(--accent)] border-[var(--accent)] text-white shadow-lg'
+                                                    : 'bg-[var(--bg-accent)]/20 border-white/5 text-[var(--text-muted)] hover:border-[var(--accent)]/30'
                                                     }`}
                                             >
                                                 {slot}
@@ -224,11 +266,22 @@ const DoctorSearch = () => {
                                     </div>
                                 </div>
 
+                                <div className="space-y-4">
+                                    <label className="block text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.25em] ml-1 opacity-50">Clinical Context / Patient Notes</label>
+                                    <textarea
+                                        value={patientNotes}
+                                        onChange={(e) => setPatientNotes(e.target.value)}
+                                        placeholder="Enter primary symptoms, previous history, or specific concerns for the specialist..."
+                                        className="w-full bg-[var(--bg-card)] border border-white/5 rounded-2xl px-6 py-4 text-[var(--text-main)] font-medium text-xs focus:ring-2 focus:ring-[var(--accent)]/50 outline-none transition-all shadow-2xl min-h-[100px] resize-none placeholder:text-[var(--text-muted)]/20"
+                                    />
+                                </div>
+
                                 <button
                                     onClick={handleBookAppointment}
-                                    className="w-full py-6 bg-[var(--text-main)] text-[var(--bg-page)] rounded-[1.5rem] font-black text-[0.7rem] uppercase tracking-[0.3em] hover:scale-[1.03] active:scale-95 transition-all shadow-2xl shadow-black/40 mt-4"
+                                    className="w-full py-6 bg-[var(--accent)] text-white rounded-[1.5rem] font-black text-[0.7rem] uppercase tracking-[0.3em] hover:scale-[1.03] active:scale-95 transition-all shadow-2xl shadow-[var(--accent)]/30 mt-4 group flex items-center justify-center gap-4"
                                 >
-                                    Complete Assignment
+                                    <Activity className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                                    Complete Assignment Sequence
                                 </button>
                             </div>
                         )}

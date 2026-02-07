@@ -8,9 +8,15 @@ const { protect, restrictTo } = require('../middleware/auth');
 // @route   POST /api/appointments
 // @access  Private (Patient)
 router.post('/', protect, restrictTo('patient'), async (req, res) => {
-    const { doctorId, date, slot } = req.body;
+    const { doctorId, date, slot, consultationType, symptoms, patientNotes, isUrgent } = req.body;
 
     try {
+        // 0. Validate doctor exists
+        const doctor = await Doctor.findById(doctorId);
+        if (!doctor) {
+            return res.status(404).json({ message: 'Doctor not found' });
+        }
+
         // 1. Check if doctor already has an appointment at this time
         const slotTaken = await Appointment.findOne({ doctorId, date, slot, status: { $ne: 'cancelled' } });
         if (slotTaken) {
@@ -28,7 +34,11 @@ router.post('/', protect, restrictTo('patient'), async (req, res) => {
             doctorId,
             date,
             slot,
-            meetingLink: `https://meet.jit.si/medai-${Date.now()}` // Mock Jitsi link
+            consultationType: consultationType || 'video',
+            symptoms: symptoms || [],
+            patientNotes: patientNotes || '',
+            isUrgent: isUrgent || false,
+            meetingLink: consultationType === 'in-person' ? null : `https://meet.jit.si/medai-${Date.now()}`
         });
 
         res.status(201).json(appointment);
