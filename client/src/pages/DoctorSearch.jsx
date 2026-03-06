@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import axios from 'axios';
-import { Search, MapPin, Star, Clock, Calendar, CheckCircle, X, Activity, User, Video, Users, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Search, MapPin, Star, Clock, Calendar, CheckCircle, X, Activity, User, Video, Users, AlertTriangle, ShieldCheck, DollarSign } from 'lucide-react';
 import useStore from '../store/useStore';
 
 const DoctorSearch = () => {
@@ -14,6 +14,8 @@ const DoctorSearch = () => {
     const [patientNotes, setPatientNotes] = useState('');
     const [isUrgent, setIsUrgent] = useState(false);
     const [bookingSuccess, setBookingSuccess] = useState(false);
+    const [showPaymentModal, setShowPaymentModal] = useState(false);
+    const [isPaying, setIsPaying] = useState(false);
     const { token } = useStore();
 
     useEffect(() => {
@@ -43,7 +45,8 @@ const DoctorSearch = () => {
                     slot: bookingSlot,
                     consultationType,
                     patientNotes,
-                    isUrgent
+                    isUrgent,
+                    paymentStatus: 'paid'
                 },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
@@ -111,12 +114,8 @@ const DoctorSearch = () => {
 
                                     <div className="flex items-center gap-6 mb-10 w-full pt-4">
                                         <div className="relative">
-                                            <div className="w-20 h-20 rounded-[1.8rem] bg-[var(--bg-accent)] overflow-hidden border-2 border-[var(--accent)]/20 group-hover:scale-110 transition-transform duration-500 shadow-2xl">
-                                                <img
-                                                    src={doctor.userId?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${doctor.userId?.name}`}
-                                                    alt={doctor.userId?.name}
-                                                    className="w-full h-full object-cover"
-                                                />
+                                            <div className="w-20 h-20 rounded-[1.8rem] bg-gradient-to-br from-[var(--accent)]/20 to-indigo-500/10 flex items-center justify-center border-2 border-[var(--accent)]/20 group-hover:scale-110 transition-transform duration-500 shadow-2xl">
+                                                <User size={32} className="text-[var(--accent)]" />
                                             </div>
                                             <div className="absolute -bottom-2 -right-2 bg-[var(--bg-card)] p-1.5 rounded-xl border border-[var(--text-muted)]/10 text-[var(--accent)] shadow-xl">
                                                 <Activity size={12} />
@@ -196,13 +195,13 @@ const DoctorSearch = () => {
                         ) : (
                             <div className="space-y-8 relative z-10">
                                 <div className="flex items-center gap-6 p-6 bg-[var(--bg-accent)]/30 rounded-[2rem] border border-white/5 backdrop-blur-md">
-                                    <img
-                                        src={selectedDoctor.userId?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${selectedDoctor.userId?.name}`}
-                                        className="w-16 h-16 rounded-2xl border-2 border-[var(--accent)]/20 shadow-2xl"
-                                        alt=""
-                                    />
+                                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[var(--accent)]/20 to-indigo-500/10 flex items-center justify-center border-2 border-[var(--accent)]/20 shadow-2xl">
+                                        <User size={24} className="text-[var(--accent)]" />
+                                    </div>
                                     <div>
-                                        <div className="font-black text-[var(--text-main)] text-lg uppercase tracking-tight italic">DR. {selectedDoctor.userId?.name?.split(' ').pop().toUpperCase() || 'SPECIALIST'}</div>
+                                        <div className="font-black text-[var(--text-main)] text-lg uppercase tracking-tight italic">
+                                            DR. {selectedDoctor.userId?.name ? selectedDoctor.userId.name.split(' ').pop().toUpperCase() : 'SPECIALIST'}
+                                        </div>
                                         <div className="text-[0.6rem] font-black text-[var(--accent)] uppercase tracking-[0.3em] mt-1">{selectedDoctor.specialty}</div>
                                     </div>
                                 </div>
@@ -277,14 +276,73 @@ const DoctorSearch = () => {
                                 </div>
 
                                 <button
-                                    onClick={handleBookAppointment}
+                                    onClick={() => setShowPaymentModal(true)}
                                     className="w-full py-6 bg-[var(--accent)] text-white rounded-[1.5rem] font-black text-[0.7rem] uppercase tracking-[0.3em] hover:scale-[1.03] active:scale-95 transition-all shadow-2xl shadow-[var(--accent)]/30 mt-4 group flex items-center justify-center gap-4"
                                 >
-                                    <Activity className="w-5 h-5 group-hover:rotate-12 transition-transform" />
-                                    Complete Assignment Sequence
+                                    <DollarSign className="w-5 h-5 group-hover:rotate-12 transition-transform" />
+                                    Authorize Payment (${selectedDoctor.fees})
                                 </button>
                             </div>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {/* Mock Payment Modal */}
+            {showPaymentModal && (
+                <div className="fixed inset-0 z-[120] flex items-center justify-center p-6 backdrop-blur-3xl bg-black/60">
+                    <div className="bg-[var(--bg-card)] border border-white/10 w-full max-w-md rounded-[3rem] p-10 shadow-2xl animate-in fade-in zoom-in-95 duration-300">
+                        <div className="flex justify-between items-center mb-8">
+                            <h2 className="text-xl font-black uppercase italic tracking-tighter">Secure Gateway</h2>
+                            <ShieldCheck className="text-emerald-500 w-6 h-6" />
+                        </div>
+
+                        <div className="space-y-6">
+                            <div className="p-6 bg-[var(--bg-accent)]/30 rounded-2xl border border-white/5">
+                                <div className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-widest mb-1">Transaction Amount</div>
+                                <div className="text-3xl font-black text-[var(--accent)]">${selectedDoctor.fees}.00</div>
+                            </div>
+
+                            <div className="space-y-4">
+                                <div className="grid grid-cols-1 gap-4">
+                                    <input placeholder="CARD NUMBER" defaultValue="4242 4242 4242 4242" disabled className="w-full bg-[var(--bg-accent)]/20 border border-white/5 rounded-xl p-4 text-[0.6rem] font-black text-[var(--text-muted)] cursor-not-allowed" />
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <input placeholder="MM/YY" defaultValue="12/26" disabled className="w-full bg-[var(--bg-accent)]/20 border border-white/5 rounded-xl p-4 text-[0.6rem] font-black text-[var(--text-muted)] cursor-not-allowed" />
+                                        <input placeholder="CVC" defaultValue="***" disabled className="w-full bg-[var(--bg-accent)]/20 border border-white/5 rounded-xl p-4 text-[0.6rem] font-black text-[var(--text-muted)] cursor-not-allowed" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-3 pt-4">
+                                <button
+                                    disabled={isPaying}
+                                    onClick={async () => {
+                                        setIsPaying(true);
+                                        // Simulate network delay
+                                        await new Promise(r => setTimeout(r, 1500));
+                                        await handleBookAppointment();
+                                        setIsPaying(false);
+                                        setShowPaymentModal(false);
+                                    }}
+                                    className="w-full py-5 bg-[var(--accent)] text-white rounded-2xl font-black text-[0.65rem] uppercase tracking-[0.2em] shadow-xl hover:scale-105 transition-all flex items-center justify-center gap-3"
+                                >
+                                    {isPaying ? (
+                                        <>
+                                            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                            Processing...
+                                        </>
+                                    ) : (
+                                        <>Confirm & Sync</>
+                                    )}
+                                </button>
+                                <button
+                                    onClick={() => setShowPaymentModal(false)}
+                                    className="w-full py-5 bg-transparent text-[var(--text-muted)] rounded-2xl font-black text-[0.65rem] uppercase tracking-[0.2em] hover:text-white transition-all"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}

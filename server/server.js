@@ -37,18 +37,19 @@ app.get('/', (req, res) => {
     res.send('MedAI API is running...');
 });
 
-// Import Routes
 const authRoutes = require('./routes/auth');
 const doctorRoutes = require('./routes/doctors');
 const appointmentRoutes = require('./routes/appointments');
 const aiRoutes = require('./routes/ai');
 const wellnessRoutes = require('./routes/wellness');
+const healthRoutes = require('./routes/health');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/doctors', doctorRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/wellness', wellnessRoutes);
+app.use('/api/health', healthRoutes);
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);

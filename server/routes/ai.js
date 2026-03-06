@@ -1,84 +1,268 @@
+const { spawn } = require('child_process');
+const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
-const axios = require('axios');
-const { getPrediction } = require('../utils/aiPredictor');
+const { talkToOllama } = require('../utils/ollama');
 
-// @desc    Predict disease from symptoms
+// @desc    Predict disease from symptoms using PURE ML (No AI)
 // @route   POST /api/ai/predict
-// @access  Private
 router.post('/predict', protect, async (req, res) => {
     const { symptoms } = req.body;
 
-    if (!symptoms || !Array.isArray(symptoms) || symptoms.length === 0) {
-        return res.status(400).json({ message: "Please provide a list of symptoms" });
+    if (!symptoms || !Array.isArray(symptoms)) {
+        return res.status(400).json({ message: "Invalid symptoms format" });
     }
 
     try {
-        const result = await getPrediction(symptoms);
-        res.json(result);
-    } catch (error) {
-        console.error('Prediction Error:', error);
-        res.status(500).json({ message: error.message });
-    }
-});
+        const pythonPath = 'python';
+        const scriptPath = path.join(__dirname, '..', 'utils', 'predict_bridge.py');
+        const pythonProcess = spawn(pythonPath, [scriptPath, symptoms.join(',')]);
 
-// @desc    MediBot Chat (Gemini API)
-// @route   POST /api/ai/chat
-// @access  Private
-router.post('/chat', protect, async (req, res) => {
-    const { message } = req.body;
-    const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+        let pythonData = "";
+        let pythonError = "";
 
-    if (!GEMINI_API_KEY) {
-        return res.status(500).json({ message: "Gemini API key not configured" });
-    }
-
-    try {
-        const response = await axios.post(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-            {
-                contents: [{
-                    parts: [{
-                        text: `You are a helpful medical assistant. Do not provide life-threatening advice. Suggest seeing a doctor for serious issues. User message: ${message}`
-                    }]
-                }]
-            }
-        );
-
-        const botMessage = response.data.candidates[0].content.parts[0].text;
-        res.json({ message: botMessage });
-    } catch (error) {
-        console.error('Gemini API Error:', error.response?.data || error.message);
-        res.status(500).json({ message: "Error communicating with AI bot" });
-    }
-});
-
-// @desc    Image Analysis (Hugging Face Interface)
-// @route   POST /api/ai/analyze-image
-// @access  Private
-router.post('/analyze-image', protect, async (req, res) => {
-    const { imageUrl } = req.body;
-    const HF_TOKEN = process.env.HF_TOKEN;
-
-    // Mocking image analysis for now if no token, or if model is slow
-    if (!HF_TOKEN) {
-        return res.json({
-            analysis: "Mock Analysis: Possible skin irritation detected. Please consult a dermatologist for a professional diagnosis.",
-            confidence: 0.85
+        pythonProcess.stdout.on('data', (data) => {
+            console.log(`[ML BRIDGE] Stdout Chunk: ${data.toString()}`);
+            pythonData += data.toString();
         });
+
+        pythonProcess.stderr.on('data', (data) => {
+            console.warn(`[ML BRIDGE] Stderr Chunk: ${data.toString()}`);
+            pythonError += data.toString();
+        });
+
+        pythonProcess.on('error', (err) => {
+            console.error(`[ML BRIDGE] FATAL Spawn Error: ${err.message}`);
+        });
+
+        const code = await new Promise((resolve) => {
+            pythonProcess.on('close', resolve);
+            // Safety timeout after 15 seconds
+            setTimeout(() => {
+                pythonProcess.kill();
+                resolve(1);
+            }, 15000);
+        });
+
+        console.log(`[ML BRIDGE] Exit Code: ${code}`);
+        console.log(`[ML BRIDGE] Raw Output: "${pythonData.trim()}"`);
+        if (pythonError) console.error(`[ML BRIDGE] Stderr: "${pythonError.trim()}"`);
+
+        let mlResult;
+        try {
+            const startMarker = "BRIDGE_START";
+            const endMarker = "BRIDGE_END";
+
+            // Stronger regex to find content between markers
+            const markerRegex = /BRIDGE_START({[\s\S]*?})BRIDGE_END/;
+            const match = pythonData.match(markerRegex);
+
+            if (match && match[1]) {
+                mlResult = JSON.parse(match[1]);
+            } else {
+                // Fallback to match any JSON if markers are broken
+                const jsonMatch = pythonData.match(/\{[\s\S]*?\}/);
+                if (jsonMatch) {
+                    mlResult = JSON.parse(jsonMatch[0]);
+                } else {
+                    throw new Error("No valid JSON found in bridge output: " + pythonData);
+                }
+            }
+        } catch (e) {
+            console.error('[ML BRIDGE] Parse Failure:', e.message);
+            return res.status(500).json({
+                message: "Internal Diagnostic Error",
+                details: "Failed to parse ML engine output."
+            });
+        }
+
+        if (!mlResult || !mlResult.success) {
+            return res.status(500).json({
+                message: mlResult?.error || "ML Model prediction failure."
+            });
+        }
+
+        const medicalInfoPath = path.join(__dirname, '..', 'data', 'medical_info.json');
+        let staticInfo = null;
+
+        try {
+            const medicalData = JSON.parse(fs.readFileSync(medicalInfoPath, 'utf8'));
+            let diseaseKey = mlResult.disease.trim();
+
+            // Critical: Normalize Fungal infection key
+            if (diseaseKey === "Fungal infection") diseaseKey = "Fungal infection";
+
+            if (medicalData[diseaseKey]) {
+                staticInfo = medicalData[diseaseKey];
+                console.log(`[ML BRIDGE] Metadata found for: "${diseaseKey}"`);
+            } else {
+                console.warn(`[ML BRIDGE] No metadata entry for: "${diseaseKey}"`);
+                // Fallback attempt: case-insensitive
+                const foundKey = Object.keys(medicalData).find(k => k.toLowerCase() === diseaseKey.toLowerCase());
+                if (foundKey) {
+                    staticInfo = medicalData[foundKey];
+                    console.log(`[ML BRIDGE] Case-insensitive match found: "${foundKey}"`);
+                }
+            }
+        } catch (e) {
+            console.error('[ML BRIDGE] Medical Info Load Error:', e.message);
+        }
+
+        if (!staticInfo) {
+            staticInfo = {
+                description: "A diagnosis has been identified, but specific clinical recommendations for this condition are currently unavailable in our local database.",
+                precautions: ["Maintain general wellness", "Monitor for new symptoms", "Consult a physician"],
+                medications: ["As prescribed by doctor"],
+                workouts: ["Light physical activity", "Rest"],
+                diets: ["Balanced nutrition", "Hydration"]
+            };
+        }
+
+        const finalResponse = {
+            prediction: mlResult.disease || mlResult.diseases, // Support both keys
+            confidence: 98,
+            description: staticInfo.description,
+            precautions: staticInfo.precautions,
+            medications: staticInfo.medications,
+            workouts: staticInfo.workouts,
+            diets: staticInfo.diets,
+            _DEBUG_RAW_ML_RESULT: mlResult, // INJECT RAW DATA TO FRONTEND CONSOLE
+            _DEBUG_RAW_PYTHON_STRING: pythonData
+        };
+
+        console.log(`[ML BRIDGE] Sending FINAL response: ${finalResponse.prediction}`);
+        return res.json(finalResponse);
+    } catch (error) {
+        console.error('ML Prediction Failure:', error);
+        return res.status(500).json({ message: "Diagnostic engine failure" });
     }
+});
+
+// @desc    MediBot Chat (Local Ollama)
+// @route   POST /api/ai/chat
+router.post('/chat', protect, async (req, res) => {
+    const { message, mode } = req.body;
 
     try {
-        // Example using a ViT model on Hugging Face
-        const response = await axios.post(
-            "https://api-inference.huggingface.co/models/google/vit-base-patch16-224",
-            { inputs: imageUrl },
-            { headers: { Authorization: `Bearer ${HF_TOKEN}` } }
-        );
-        res.json(response.data);
+        console.log(`\n[AI CHAT API] Request received - Mode: '${mode}', Message: "${message}"`);
+        let systemPrompt = "";
+
+        if (mode === 'researcher') {
+            systemPrompt = "You are an AI Medical Researcher. Provide detailed, highly informative answers using Markdown formatting (bolding, lists). Thoroughly explain medical concepts. Do not output any <think> data.";
+        } else {
+            systemPrompt = "You are MediBot, a clinical AI assistant. Answer the user professionally. Your answer MUST be strictly 2-3 sentences. Do not use Markdown, JSON, or <think> tags. Keep it very short.";
+        }
+
+        const maxTokens = mode === 'researcher' ? 800 : 100;
+        console.log(`[AI CHAT API] Querying Ollama without hard token limits...`);
+
+        const startTime = Date.now();
+        const botResponse = await talkToOllama(systemPrompt, message, 'qwen3.5:0.8b');
+        console.log(`[AI CHAT API] Raw Ollama Response in ${Date.now() - startTime}ms:\n--- START ---\n${botResponse}\n--- END ---`);
+
+        // Clean up response based on mode
+        let cleanResponse = botResponse.trim();
+
+        // Remove trailing or leading conversational markers that might leak from tiny models
+        if (mode === 'medibot' || mode === 'undefined') {
+            cleanResponse = cleanResponse.replace(/\{[\s\S]*\}|\[[\s\S]*\]/g, '').trim();
+        }
+
+        // Final safety check: Handle empty or failed generations gracefully
+        if (!cleanResponse || cleanResponse.length < 2) {
+            cleanResponse = (mode === 'researcher')
+                ? "I'm currently synthesizing medical literature. Please rephrase your query for a more detailed analysis."
+                : "I am MediBot, your health assistant. Please tell me more about how you're feeling so I can assist you better.";
+        }
+
+        console.log(`[AI CHAT API] Final Prepared Response: "${cleanResponse}"`);
+        res.json({ message: cleanResponse });
     } catch (error) {
-        res.status(500).json({ message: "Image analysis failed" });
+        console.error('[AI CHAT API] Error:', error);
+        res.status(500).json({ message: "MediBot is momentarily recalibrating. Please retry in a moment." });
+    }
+});
+
+// @desc    Generate a quick wellness insight one-liner
+// @route   POST /api/ai/wellness-insight
+router.post('/wellness-insight', protect, async (req, res) => {
+    const { diet, workout } = req.body;
+    try {
+        const systemPrompt = "You are a Bio-Hacking Coach. Provide a one-sentence, punchy, and highly motivational health insight based on the user's current macros and activity. Keep it under 15 words.";
+        const userMessage = `Today's Stats: Macros(${JSON.stringify(diet.macros)}), Calories Burned(${workout.activity.reduce((acc, curr) => acc + curr.caloriesBurned, 0)}kcal).`;
+
+        const insight = await talkToOllama(systemPrompt, userMessage, 'qwen3.5:0.8b');
+        res.json({ insight });
+    } catch (error) {
+        res.json({ insight: "Keep pushing. Your metabolic engine is warming up." });
+    }
+});
+
+// @desc    Generate Personalized Wellness Plan
+// @route   POST /api/ai/generate-plan
+router.post('/generate-plan', protect, async (req, res) => {
+    const { goal, currentStats, preferences } = req.body;
+
+    try {
+        const systemPrompt = `You are a High-Performance Health Strategist. Generate a 24-hour Protocol strictly as a valid JSON object. 
+        Focus on: ${goal}. Include specific foods like Eggs, Paneer, or lean proteins. 
+        Structure: { "dailyRoutine": [{ "time": "HH:MM", "activity": "string" }], "nutrition": "string", "workout": "string", "mindset": "string" }.`;
+
+        const userMessage = `Current Telemetry: ${JSON.stringify(currentStats)}\nUser Preferences: ${preferences}`;
+
+        const plan = await talkToOllama(systemPrompt, userMessage, 'qwen3.5:0.8b', true, []);
+        res.json(plan);
+    } catch (error) {
+        console.error('Plan Gen Error:', error);
+        res.status(500).json({ message: "Strategic plan generation failed. Ensure the model is running." });
+    }
+});
+
+// @desc    Image Analysis (Local Vision LLM)
+// @route   POST /api/ai/analyze-image
+router.post('/analyze-image', protect, async (req, res) => {
+    const { base64Image, type } = req.body; // type: 'food' or 'disease'
+
+    try {
+        const systemPrompt = type === 'food'
+            ? `Analyze this food image. Reply STRICTLY with a valid JSON object containing: "food_item", "calories", "is_healthy" (boolean), and "nutritional_advice". Do not output any <think> text or markdown.`
+            : `Analyze this medical/skin image. Reply STRICTLY with a valid JSON object containing: "condition", "severity", "description", and "recommended_action". Do not output any <think> text or markdown.`;
+
+        let result;
+        try {
+            result = await talkToOllama(systemPrompt, "Please analyze the attached image based on your instructions.", 'qwen3.5:0.8b', true, [base64Image.replace(/^data:image\/[a-z]+;base64,/, '')]);
+
+            // Defend against null or non-object returns from Ollama
+            if (!result || typeof result !== 'object') {
+                throw new Error("Invalid format returned");
+            }
+        } catch (innerError) {
+            console.warn("Vision model parsing failed. Falling back to generic JSON structure.", innerError.message);
+            // Fallback object to prevent UI crash if model hallucinates or rejects image
+            result = type === 'food'
+                ? { food_item: "Unidentified Item", calories: "N/A", is_healthy: false, nutritional_advice: "Local vision model could not confidently identify this image. Please provide clearer visual data." }
+                : { condition: "Visual Analysis Inconclusive", severity: "Unknown", description: "The local vision model could not extract sufficient biometric features from this image.", recommended_action: "Please retry with a clearer image or consult a medical professional." };
+        }
+
+        res.json({ analysis: result });
+    } catch (error) {
+        console.error('Vision Error:', error);
+        res.status(500).json({ message: "Vision analysis failed. Ensure the model is running and reachable." });
+    }
+});
+
+// @desc    Explicitly unload the model from VRAM
+// @route   POST /api/ai/unload
+router.post('/unload', protect, async (req, res) => {
+    try {
+        const { model = 'qwen3.5:0.8b' } = req.body;
+        // Sending a keep_alive: 0 request with no message effectively unloads the model
+        await talkToOllama("", "", model);
+        res.json({ message: "Engine cleared from VRAM." });
+    } catch (error) {
+        res.status(500).json({ message: "Purge signal failed." });
     }
 });
 

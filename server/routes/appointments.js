@@ -38,7 +38,9 @@ router.post('/', protect, restrictTo('patient'), async (req, res) => {
             symptoms: symptoms || [],
             patientNotes: patientNotes || '',
             isUrgent: isUrgent || false,
-            meetingLink: consultationType === 'in-person' ? null : `https://meet.jit.si/medai-${Date.now()}`
+            paymentStatus: req.body.paymentStatus || 'pending',
+            status: req.body.paymentStatus === 'paid' ? 'scheduled' : 'pending',
+            meetingLink: consultationType === 'in-person' ? null : `https://meet.jit.si/medai-${doctorId.toString().slice(-4)}-${req.user._id.toString().slice(-4)}-${Date.now()}`
         });
 
         res.status(201).json(appointment);
