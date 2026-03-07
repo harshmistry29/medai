@@ -150,25 +150,25 @@ router.post('/chat', protect, async (req, res) => {
         let systemPrompt = "";
 
         if (mode === 'researcher') {
-            systemPrompt = "You are a medical researcher. Give a detailed and informative answer in markdown. Be professional.";
+            systemPrompt = "Researcher Mode: Provide a detailed clinical explanation in Markdown.";
         } else {
-            systemPrompt = "You are MediBot, a helpful medical assistant. Give a short, clear, and professional answer.";
+            systemPrompt = "MediBot Mode: Provide a short, friendly, and professional health answer.";
         }
 
         const startTime = Date.now();
         const botResponse = await talkToOllama(systemPrompt, message, 'qwen3.5:0.8b');
-        console.log(`[AI CHAT API] Raw response in ${Date.now() - startTime}ms`);
+        console.log(`[AI CHAT API] Processed in ${Date.now() - startTime}ms`);
 
         let cleanResponse = botResponse.trim();
 
-        if (!cleanResponse || cleanResponse.length < 5) {
-            cleanResponse = "I'm having trouble retrieving a detailed answer right now. Could you please rephrase your health query?";
+        if (!cleanResponse || cleanResponse.length < 3) {
+            cleanResponse = "I'm experiencing a brief sync issue with my clinical database. Could you please rephrase your health question or try again in a few seconds?";
         }
 
         res.json({ message: cleanResponse });
     } catch (error) {
         console.error('[AI CHAT API] Error:', error);
-        res.status(500).json({ message: "MediBot is momentarily recalibrating. Please retry in a moment." });
+        res.status(500).json({ message: "Engine sync error. Please try again." });
     }
 });
 
