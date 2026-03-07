@@ -18,6 +18,7 @@ const Wellness = () => {
 
     const [showAddMeal, setShowAddMeal] = useState(false);
     const [showAddWorkout, setShowAddWorkout] = useState(false);
+    const [showGymApp, setShowGymApp] = useState(false);
     const [aiPlan, setAiPlan] = useState(null);
     const [generatingPlan, setGeneratingPlan] = useState(false);
     const [showPlanModal, setShowPlanModal] = useState(false);
@@ -301,6 +302,12 @@ const Wellness = () => {
                         >
                             <Dumbbell size={18} /> New Session
                         </button>
+                        <button
+                            onClick={() => setShowGymApp(true)}
+                            className="flex-1 md:flex-none px-8 py-4 bg-emerald-500 text-white rounded-[1.5rem] font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-emerald-500/30"
+                        >
+                            <Activity size={18} /> Start Gym
+                        </button>
                     </div>
                 </header>
 
@@ -388,6 +395,23 @@ const Wellness = () => {
                     </div>
                 </section>
             </main>
+
+            {/* Gym App Fullscreen Overlay */}
+            {showGymApp && (
+                <div className="fixed inset-0 z-[200] bg-black bg-opacity-100 flex flex-col pt-16 animate-in slide-in-from-bottom-10 fade-in duration-500">
+                    <button
+                        onClick={() => setShowGymApp(false)}
+                        className="absolute top-4 right-6 z-[210] px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest rounded-full shadow-2xl transition-all flex items-center gap-2 group"
+                    >
+                        <Plus size={16} className="rotate-45 group-hover:rotate-90 transition-transform" /> Close Gym
+                    </button>
+                    <iframe
+                        src="http://localhost:5174"
+                        title="Gym Application"
+                        className="w-full h-full border-none"
+                    />
+                </div>
+            )}
 
             {/* Log Meal Modal */}
             {showAddMeal && (
