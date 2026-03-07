@@ -1,66 +1,70 @@
 const axios = require('axios');
 
 /**
- * Communicates with the local Ollama instance.
- * Uses a safe-role strategy for small quantized models.
+ * Communicates with the local Ollama instance using a streaming bit-stream collector.
+ * This fixes the "stream: false" hang issue found in some 0.8B Qwen quantizations.
  */
 const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', isJson = false, images = []) => {
     try {
-        const messages = [];
-
-        // QWEN SAFE-ROLE STRATEGY: Small Qwen models (0.5b/0.8b/1.5b) often ignore or crash on "system" role.
-        // We merge the system instruction into the FIRST user message for maximum compatibility.
-        let finalUserMessage = userMessage;
+        // Safe-Role Strategy: Merge system into user for tiny models
+        let prompt = userMessage;
         if (systemPrompt) {
-            if (model.toLowerCase().includes('qwen')) {
-                finalUserMessage = `Instructions: ${systemPrompt}\n\nQuestion: ${userMessage}`;
-                console.log(`[OLLAMA] Qwen detected. Merged strategy applied.`);
-            } else {
-                messages.push({ role: 'system', content: systemPrompt });
-            }
+            prompt = `Instructions: ${systemPrompt}\n\nQuestion: ${userMessage}`;
         }
-
-        const userPayload = {
-            role: 'user',
-            content: finalUserMessage
-        };
-
-        if (images && images.length > 0) {
-            userPayload.images = images;
-        }
-
-        messages.push(userPayload);
 
         const payload = {
             model,
-            messages: messages,
-            stream: false,
+            prompt: prompt,
+            stream: true, // Crucial: Fixes the hang found in static mode
             keep_alive: "5m",
             options: {
                 temperature: 0.6,
-                num_predict: 500,
-                top_p: 0.9,
-                repeat_penalty: 1.1,
                 num_ctx: 2048
             }
         };
 
-        console.log(`[OLLAMA] Dispatching to ${model}. Payload: ${finalUserMessage.substring(0, 50)}...`);
+        if (images && images.length > 0) {
+            payload.images = images;
+        }
 
-        const response = await axios.post('http://localhost:11434/api/chat', payload, {
+        console.log(`[OLLAMA] Streaming from ${model}...`);
+
+        const response = await axios.post('http://localhost:11434/api/generate', payload, {
+            responseType: 'stream',
             timeout: 300000
         });
 
-        if (!response.data || !response.data.message) {
-            console.error('[OLLAMA] Invalid response structure:', JSON.stringify(response.data));
-            return "";
-        }
+        let fullText = "";
 
-        let text = response.data.message?.content || '';
-        console.log(`[OLLAMA DEBUG] Status: ${response.status}. Length: ${text.length}`);
+        // Collect the stream
+        await new Promise((resolve, reject) => {
+            response.data.on('data', (chunk) => {
+                const lines = chunk.toString().split('\n');
+                for (const line of lines) {
+                    if (!line) continue;
+                    try {
+                        const json = JSON.parse(line);
+                        if (json.response) fullText += json.response;
+                        if (json.done) resolve();
+                    } catch (e) {
+                        // Ignore partial JSON chunks
+                    }
+                }
+            });
+            response.data.on('error', (err) => reject(err));
+            response.data.on('end', () => resolve());
 
-        // BASIC STRIPPER: Only remove explicit <think> tags if they exist
-        text = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+            // Safety safety timeout
+            setTimeout(() => resolve(), 60000);
+        });
+
+        console.log(`[OLLAMA DEBUG] Stream Complete. Collected Length: ${fullText.length}`);
+
+        // REASONING STRIPPER: Remove <think>, Thinking..., Thought:, etc.
+        let text = fullText.trim();
+        text = text.replace(/<think>[\s\S]*?<\/think>/gi, '');
+        text = text.replace(/(Thinking Process:|Wait:|Thought:|Reasoning:|Thinking\.\.\.)[\s\S]*?(?=\n\n|\n[A-Z]|\*\*|$)/gi, '');
+        text = text.trim();
 
         if (isJson) {
             try { return JSON.parse(text); } catch (e) { }
@@ -81,7 +85,6 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
             throw new Error('Local AI engine took too long to respond. Please try again.');
         }
         console.error('[OLLAMA ERROR] Logic failure:', error.message);
-        if (error.response) console.error('[OLLAMA ERROR] Response Data:', JSON.stringify(error.response.data));
         throw new Error('Local AI engine (Ollama) is offline or unreachable.');
     }
 };
