@@ -150,31 +150,22 @@ router.post('/chat', protect, async (req, res) => {
         let systemPrompt = "";
 
         if (mode === 'researcher') {
-            systemPrompt = "You are an AI Medical Researcher. Provide detailed, highly informative answers using Markdown formatting (bolding, lists). Thoroughly explain medical concepts. Do not output any <think> data.";
+            systemPrompt = "You are a Senior Medical Researcher and Clinical Strategist. Your goal is to provide comprehensive, scientifically accurate, and deeply informative medical insights. Use sophisticated academic language when appropriate, utilize Markdown for clear structure (bolding, headers, lists), and ensure your tone is professional yet accessible. Do not output internal thoughts or thinking tags.";
         } else {
-            systemPrompt = "You are MediBot, a clinical AI assistant. Answer the user professionally. Your answer MUST be strictly 2-3 sentences. Do not use Markdown, JSON, or <think> tags. Keep it very short.";
+            systemPrompt = "You are MediBot, a warm and intelligent clinical assistant. Your priority is to provide concise, helpful, and supportive answers to user health queries. Be professional, direct, and empathetic. Aim for clarity and avoid unnecessary technical jargon unless asked. Do not use Markdown or internal thinking tags.";
         }
 
-        const maxTokens = mode === 'researcher' ? 800 : 100;
-        console.log(`[AI CHAT API] Querying Ollama without hard token limits...`);
-
-        const startTime = Date.now();
         const botResponse = await talkToOllama(systemPrompt, message, 'qwen3.5:0.8b');
         console.log(`[AI CHAT API] Raw Ollama Response in ${Date.now() - startTime}ms:\n--- START ---\n${botResponse}\n--- END ---`);
 
         // Clean up response based on mode
         let cleanResponse = botResponse.trim();
 
-        // Remove trailing or leading conversational markers that might leak from tiny models
-        if (mode === 'medibot' || mode === 'undefined') {
-            cleanResponse = cleanResponse.replace(/\{[\s\S]*\}|\[[\s\S]*\]/g, '').trim();
-        }
-
         // Final safety check: Handle empty or failed generations gracefully
-        if (!cleanResponse || cleanResponse.length < 2) {
+        if (!cleanResponse || cleanResponse.length < 5) {
             cleanResponse = (mode === 'researcher')
-                ? "I'm currently synthesizing medical literature. Please rephrase your query for a more detailed analysis."
-                : "I am MediBot, your health assistant. Please tell me more about how you're feeling so I can assist you better.";
+                ? "I am currently consolidating clinical literature to address your specific query. Could you please provide more detail or rephrase your request so I can provide a more precise analysis?"
+                : "I want to make sure I give you the best assistance possible. Could you tell me a little more about what you're interested in or how you're feeling?";
         }
 
         console.log(`[AI CHAT API] Final Prepared Response: "${cleanResponse}"`);

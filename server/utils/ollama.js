@@ -29,8 +29,10 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
             stream: false,
             keep_alive: 30, // Short 30s timeout: stays fast for follow-ups, then frees VRAM
             options: {
-                temperature: 0.7,
-                num_predict: 1000 // Safety ceiling to stop infinite whitespace generation
+                temperature: 0.8, // Increased for more natural, 'Gemini-like' variation
+                top_p: 0.9,
+                num_predict: 800, // Slightly reduced to prevent runaway small-model output
+                repeat_penalty: 1.1 // Prevents the model from getting stuck in loops
             }
         };
 
@@ -40,10 +42,10 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
 
         let text = response.data.message?.content || '';
 
-        // HEAVY-DUTY CLEANING: Strip all variation of "Thinking Process", "<think>", "Wait", etc.
-        // Some tiny models output reasoning in plain text instead of tags.
-        text = text.replace(/(Thinking Process:|Wait:|Thought:|Reasoning:|<think>)[\s\S]*?(?=(?:\n\n|\n[A-Z]|$))/gi, '');
+        // REFINED STRIPPER: Target ONLY explicit thinking blocks
+        // We use a non-greedy match that stops at the first likely start of the actual answer
         text = text.replace(/<think>[\s\S]*?<\/think>/gi, '');
+        text = text.replace(/(Thinking Process:|Wait:|Thought:|Reasoning:)[\s\S]*?(?=\n\n|\n[A-Z]|\*\*|$)/gi, '');
 
         // Final trim to remove any artifacts left by the thinking blocks
         text = text.trim();
