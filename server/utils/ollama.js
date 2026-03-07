@@ -2,34 +2,47 @@ const axios = require('axios');
 
 /**
  * Communicates with the local Ollama instance using a robust bit-stream collector.
- * Automatically handles partial JSON chunks and merges instructions for stability.
+ * This combines the speed of streaming with the proper ChatML template handling of /api/chat.
  */
 const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', isJson = false, images = []) => {
     try {
-        // Safe-Role Strategy: Merge system into user for tiny models
-        let prompt = userMessage;
-        if (systemPrompt) {
-            prompt = `Instructions: ${systemPrompt}\n\nQuestion: ${userMessage}`;
+        const messages = [];
+
+        // Safe-Role Strategy: Some tiny Qwen models reject raw "system" role. We can pass it,
+        // but it's safer to merge if needed. For /api/chat we can try standard system role first, 
+        // since /api/chat usually handles it better via the Modelfile template.
+        let promptMessage = userMessage;
+        if (systemPrompt && model.toLowerCase().includes('qwen')) {
+            promptMessage = `System Instruction: ${systemPrompt}\n\nUser Question: ${userMessage}`;
+        } else if (systemPrompt) {
+            messages.push({ role: 'system', content: systemPrompt });
         }
+
+        const userPayload = {
+            role: 'user',
+            content: promptMessage
+        };
+
+        if (images && images.length > 0) {
+            userPayload.images = images;
+        }
+        messages.push(userPayload);
 
         const payload = {
             model,
-            prompt: prompt,
+            messages: messages,
             stream: true,
             keep_alive: "5m",
             options: {
                 temperature: 0.6,
-                num_ctx: 2048
+                num_ctx: 2048,
+                num_predict: 600
             }
         };
 
-        if (images && images.length > 0) {
-            payload.images = images;
-        }
+        console.log(`[OLLAMA] Streaming from ${model} via /api/chat...`);
 
-        console.log(`[OLLAMA] Streaming from ${model}...`);
-
-        const response = await axios.post('http://localhost:11434/api/generate', payload, {
+        const response = await axios.post('http://localhost:11434/api/chat', payload, {
             responseType: 'stream',
             timeout: 300000
         });
@@ -48,10 +61,14 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
                     if (!line.trim()) continue;
                     try {
                         const json = JSON.parse(line);
-                        if (json.response) fullText += json.response;
+                        // NOTE: /api/chat returns { message: { content: '...' } }
+                        // /api/generate returned { response: '...' }
+                        if (json.message && typeof json.message.content === 'string') {
+                            fullText += json.message.content;
+                        }
                         if (json.done) resolve();
                     } catch (e) {
-                        // Silent skip for truly mangled lines, but buffer handles 99% of cases
+                        // Silent skip for truly mangled lines
                     }
                 }
             });
@@ -61,14 +78,19 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
                 if (buffer.trim()) {
                     try {
                         const json = JSON.parse(buffer);
-                        if (json.response) fullText += json.response;
+                        if (json.message && typeof json.message.content === 'string') {
+                            fullText += json.message.content;
+                        }
                     } catch (e) { }
                 }
                 resolve();
             });
 
             // Safety timeout
-            setTimeout(() => resolve(), 90000);
+            setTimeout(() => {
+                console.warn('[OLLAMA] Stream manual timeout reached.');
+                resolve();
+            }, 60000);
         });
 
         console.log(`[OLLAMA DEBUG] Stream Complete. Collected Length: ${fullText.length}`);
