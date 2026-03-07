@@ -103,14 +103,28 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
 
         console.log(`[OLLAMA DEBUG] Stream Complete. Final Content Length: ${fullText.length}`);
 
-        // AGGRESSIVE REASONING STRIPPER: Remove <think>, Thinking..., Thought:, Analyze, etc.
+        // SAFE REASONING STRIPPER: Rely on 'ANSWER:' keyword to bypass internal thoughts
         let text = fullText.trim();
-        text = text.replace(/<think>[\s\S]*?<\/think>/gi, '');
-        text = text.replace(/(Thinking Process:|Wait:|Thought:|Reasoning:|Thinking\.\.\.)[\s\S]*?(?=\n\n|\n[A-Z]|\*\*|$)/gi, '');
-        text = text.replace(/1\.\s*\*\*Analyze the Request:\*\*[\s\S]*?(?=\n\n(?:Here is|The answer is|Hi|Hello)|\n\n[A-Z][a-z]+|$)/gi, '');
-        text = text.replace(/\*\*(Determine Content|Drafting the Content|Evaluate Safety & Policy):\*\*[\s\S]*?(?=\n\n(?:Here is|The answer is|Hi|Hello)|\n\n[A-Z][a-z]+|$)/gi, '');
 
-        // Clean up weird artifacts left by the model's internal dialog
+        // Remove basic <think> tags if this model uses them natively
+        text = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+        // If we forced the model to output 'ANSWER:', extract everything after it
+        if (text.includes('ANSWER:')) {
+            text = text.substring(text.indexOf('ANSWER:') + 7).trim();
+        } else if (text.includes('Answer:')) {
+            text = text.substring(text.indexOf('Answer:') + 7).trim();
+        } else {
+            // Fallback: If it still generated "Analyze the Request", try to split by the last step "Drafting"
+            if (text.includes('**Drafting')) {
+                const parts = text.split(/\*\*Drafting[^\n]*\n+/i);
+                if (parts.length > 1) {
+                    text = parts.pop().trim();
+                }
+            }
+        }
+
+        // Final cleanup of any stray artifact headers
         text = text.replace(/^\s*\*?\s*(Title:.*|System Instruction:.*|Confidence Score:.*|Topic:.*|Tone:.*)\s*$/gmi, '');
         text = text.trim();
 

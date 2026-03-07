@@ -150,9 +150,9 @@ router.post('/chat', protect, async (req, res) => {
         let systemPrompt = "";
 
         if (mode === 'researcher') {
-            systemPrompt = "You are a medical researcher. Give a direct, detailed clinical explanation in Markdown. Start your answer immediately.";
+            systemPrompt = "You are a medical researcher. You MUST start your response with the exact word 'ANSWER:'. Give a direct, detailed clinical explanation in Markdown.";
         } else {
-            systemPrompt = "You are MediBot, a helpful medical assistant. Give a short, clear, and professional answer. Start your answer immediately.";
+            systemPrompt = "You are MediBot, a helpful medical assistant. You MUST start your response with the exact word 'ANSWER:'. Give a short, clear, and professional answer.";
         }
 
         const startTime = Date.now();
