@@ -41,11 +41,13 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
         });
 
         let text = response.data.message?.content || '';
+        console.log(`[OLLAMA DEBUG] Raw Text Length: ${text.length}`);
 
         // REFINED STRIPPER: Target ONLY explicit thinking blocks
         // We use a non-greedy match that stops at the first likely start of the actual answer
+        // We removed the "$" from the lookahead to prevent capturing the entire string if markers aren't found
         text = text.replace(/<think>[\s\S]*?<\/think>/gi, '');
-        text = text.replace(/(Thinking Process:|Wait:|Thought:|Reasoning:)[\s\S]*?(?=\n\n|\n[A-Z]|\*\*|$)/gi, '');
+        text = text.replace(/(Thinking Process:|Wait:|Thought:|Reasoning:)[\s\S]*?(?=\n\n|\n[A-Z]|\*\*)/gi, '');
 
         // Final trim to remove any artifacts left by the thinking blocks
         text = text.trim();
