@@ -408,7 +408,7 @@ const Wellness = () => {
                     <iframe
                         src="http://localhost:5174"
                         title="Gym Application"
-                        className="w-full h-full border-none"
+                        className="w-full flex-1 border-none bg-transparent"
                     />
                 </div>
             )}

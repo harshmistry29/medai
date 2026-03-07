@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import axios from 'axios';
-import { Calendar, Clock, User, MessageSquare, CheckCircle, XCircle, Activity, ChevronRight, AlertTriangle } from 'lucide-react';
+import { Calendar, Clock, User, MessageSquare, CheckCircle, XCircle, Activity, ChevronRight, AlertTriangle, Video } from 'lucide-react';
 import useStore from '../store/useStore';
 
 const DoctorDashboard = () => {
@@ -95,8 +95,8 @@ const DoctorDashboard = () => {
 
                                         <div className="w-full md:w-auto flex flex-col items-end gap-3">
                                             <div className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase tracking-[0.2em] border ${app.status === 'scheduled' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' :
-                                                    app.status === 'pending' ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' :
-                                                        'bg-red-500/10 border-red-500/20 text-red-500'
+                                                app.status === 'pending' ? 'bg-amber-500/10 border-amber-500/20 text-amber-500' :
+                                                    'bg-red-500/10 border-red-500/20 text-red-500'
                                                 }`}>
                                                 {app.status}
                                             </div>
@@ -116,6 +116,17 @@ const DoctorDashboard = () => {
                                                             <XCircle size={18} />
                                                         </button>
                                                     </>
+                                                )}
+                                                {app.status === 'scheduled' && app.meetingLink && (
+                                                    <a
+                                                        href={app.meetingLink}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="p-3 bg-blue-500/10 hover:bg-blue-500 text-blue-500 hover:text-white border border-blue-500/20 rounded-2xl transition-all shadow-xl shadow-blue-500/10 flex items-center justify-center transform hover:scale-105"
+                                                        title="Join Video Session"
+                                                    >
+                                                        <Video size={18} />
+                                                    </a>
                                                 )}
                                                 <button className="p-3 bg-[var(--bg-accent)] text-[var(--text-muted)] border border-white/5 rounded-2xl hover:text-[var(--accent)] transition-all">
                                                     <MessageSquare size={18} />

@@ -29,8 +29,7 @@ const Navbar = () => {
                     {(user?.role === 'doctor'
                         ? [
                             { name: 'Appointments', path: '/doctor-dashboard' },
-                            { name: 'Patient Logs', path: '/doctor-patients' },
-                            { name: 'Profile', path: '/doctor-profile' }
+                            { name: 'Patient Logs', path: '/doctor-patients' }
                         ]
                         : [
                             { name: 'Doctors', path: '/doctors' },

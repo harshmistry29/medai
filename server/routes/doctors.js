@@ -9,7 +9,7 @@ const { protect, restrictTo } = require('../middleware/auth');
 // @access  Public
 router.get('/', async (req, res) => {
     try {
-        const doctors = await Doctor.find({ isApproved: true }).populate('userId', 'name avatar');
+        const doctors = await Doctor.find({}).populate('userId', 'name avatar');
         res.json(doctors);
     } catch (error) {
         res.status(500).json({ message: error.message });
