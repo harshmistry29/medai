@@ -150,26 +150,21 @@ router.post('/chat', protect, async (req, res) => {
         let systemPrompt = "";
 
         if (mode === 'researcher') {
-            systemPrompt = "You are a Senior Medical Researcher and Clinical Strategist. Your goal is to provide comprehensive, scientifically accurate, and deeply informative medical insights. Use sophisticated academic language when appropriate, utilize Markdown for clear structure (bolding, headers, lists), and ensure your tone is professional yet accessible. Do not output internal thoughts or thinking tags.";
+            systemPrompt = "You are a medical researcher. Give a detailed and informative answer in markdown. Be professional.";
         } else {
-            systemPrompt = "You are MediBot, a warm and intelligent clinical assistant. Your priority is to provide concise, helpful, and supportive answers to user health queries. Be professional, direct, and empathetic. Aim for clarity and avoid unnecessary technical jargon unless asked. Do not use Markdown or internal thinking tags.";
+            systemPrompt = "You are MediBot, a helpful medical assistant. Give a short, clear, and professional answer.";
         }
 
         const startTime = Date.now();
         const botResponse = await talkToOllama(systemPrompt, message, 'qwen3.5:0.8b');
-        console.log(`[AI CHAT API] Raw Ollama Response in ${Date.now() - startTime}ms:\n--- START ---\n${botResponse}\n--- END ---`);
+        console.log(`[AI CHAT API] Raw response in ${Date.now() - startTime}ms`);
 
-        // Clean up response based on mode
         let cleanResponse = botResponse.trim();
 
-        // Final safety check: Handle empty or failed generations gracefully
         if (!cleanResponse || cleanResponse.length < 5) {
-            cleanResponse = (mode === 'researcher')
-                ? "I am currently consolidating clinical literature to address your specific query. Could you please provide more detail or rephrase your request so I can provide a more precise analysis?"
-                : "I want to make sure I give you the best assistance possible. Could you tell me a little more about what you're interested in or how you're feeling?";
+            cleanResponse = "I'm having trouble retrieving a detailed answer right now. Could you please rephrase your health query?";
         }
 
-        console.log(`[AI CHAT API] Final Prepared Response: "${cleanResponse}"`);
         res.json({ message: cleanResponse });
     } catch (error) {
         console.error('[AI CHAT API] Error:', error);

@@ -27,30 +27,24 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
             model,
             messages: messages,
             stream: false,
-            keep_alive: 30, // Short 30s timeout: stays fast for follow-ups, then frees VRAM
+            keep_alive: "5m",
             options: {
-                temperature: 0.8, // Increased for more natural, 'Gemini-like' variation
+                temperature: 0.6,
+                num_predict: 500,
                 top_p: 0.9,
-                num_predict: 800, // Slightly reduced to prevent runaway small-model output
-                repeat_penalty: 1.1 // Prevents the model from getting stuck in loops
+                repeat_penalty: 1.1
             }
         };
 
         const response = await axios.post('http://localhost:11434/api/chat', payload, {
-            timeout: 300000 // 5 minute timeout to accommodate heavy local reasoning blocks
+            timeout: 300000
         });
 
         let text = response.data.message?.content || '';
-        console.log(`[OLLAMA DEBUG] Raw Text Length: ${text.length}`);
+        console.log(`[OLLAMA DEBUG] Raw output length: ${text.length}`);
 
-        // REFINED STRIPPER: Target ONLY explicit thinking blocks
-        // We use a non-greedy match that stops at the first likely start of the actual answer
-        // We removed the "$" from the lookahead to prevent capturing the entire string if markers aren't found
-        text = text.replace(/<think>[\s\S]*?<\/think>/gi, '');
-        text = text.replace(/(Thinking Process:|Wait:|Thought:|Reasoning:)[\s\S]*?(?=\n\n|\n[A-Z]|\*\*)/gi, '');
-
-        // Final trim to remove any artifacts left by the thinking blocks
-        text = text.trim();
+        // BASIC STRIPPER: Only remove explicit <think> tags if they exist
+        text = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 
         if (isJson) {
             // First pass: Direct parse
