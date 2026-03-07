@@ -155,6 +155,7 @@ router.post('/chat', protect, async (req, res) => {
             systemPrompt = "You are MediBot, a warm and intelligent clinical assistant. Your priority is to provide concise, helpful, and supportive answers to user health queries. Be professional, direct, and empathetic. Aim for clarity and avoid unnecessary technical jargon unless asked. Do not use Markdown or internal thinking tags.";
         }
 
+        const startTime = Date.now();
         const botResponse = await talkToOllama(systemPrompt, message, 'qwen3.5:0.8b');
         console.log(`[AI CHAT API] Raw Ollama Response in ${Date.now() - startTime}ms:\n--- START ---\n${botResponse}\n--- END ---`);
 
