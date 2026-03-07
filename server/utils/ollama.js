@@ -1,8 +1,8 @@
 const axios = require('axios');
 
 /**
- * Communicates with the local Ollama instance using a streaming bit-stream collector.
- * This fixes the "stream: false" hang issue found in some 0.8B Qwen quantizations.
+ * Communicates with the local Ollama instance using a robust bit-stream collector.
+ * Automatically handles partial JSON chunks and merges instructions for stability.
  */
 const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', isJson = false, images = []) => {
     try {
@@ -15,7 +15,7 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
         const payload = {
             model,
             prompt: prompt,
-            stream: true, // Crucial: Fixes the hang found in static mode
+            stream: true,
             keep_alive: "5m",
             options: {
                 temperature: 0.6,
@@ -35,27 +35,40 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
         });
 
         let fullText = "";
+        let buffer = "";
 
-        // Collect the stream
+        // Collect the stream with partial-chunk buffering
         await new Promise((resolve, reject) => {
             response.data.on('data', (chunk) => {
-                const lines = chunk.toString().split('\n');
+                buffer += chunk.toString();
+                const lines = buffer.split('\n');
+                buffer = lines.pop(); // Keep the potential partial line in the buffer
+
                 for (const line of lines) {
-                    if (!line) continue;
+                    if (!line.trim()) continue;
                     try {
                         const json = JSON.parse(line);
                         if (json.response) fullText += json.response;
                         if (json.done) resolve();
                     } catch (e) {
-                        // Ignore partial JSON chunks
+                        // Silent skip for truly mangled lines, but buffer handles 99% of cases
                     }
                 }
             });
             response.data.on('error', (err) => reject(err));
-            response.data.on('end', () => resolve());
+            response.data.on('end', () => {
+                // Process any remaining data in the buffer
+                if (buffer.trim()) {
+                    try {
+                        const json = JSON.parse(buffer);
+                        if (json.response) fullText += json.response;
+                    } catch (e) { }
+                }
+                resolve();
+            });
 
-            // Safety safety timeout
-            setTimeout(() => resolve(), 60000);
+            // Safety timeout
+            setTimeout(() => resolve(), 90000);
         });
 
         console.log(`[OLLAMA DEBUG] Stream Complete. Collected Length: ${fullText.length}`);
