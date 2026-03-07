@@ -150,9 +150,9 @@ router.post('/chat', protect, async (req, res) => {
         let systemPrompt = "";
 
         if (mode === 'researcher') {
-            systemPrompt = "Researcher Mode: Provide a detailed clinical explanation in Markdown. Do NOT include any internal analysis, thinking steps, or lists detailing your decision process. Start directly with the answer.";
+            systemPrompt = "You are a medical researcher. Give a direct, detailed clinical explanation in Markdown. Start your answer immediately.";
         } else {
-            systemPrompt = "MediBot Mode: Provide a short, friendly, and professional health answer. Do NOT include any internal analysis, thought processes, or reasoning lists. Start directly with the answer.";
+            systemPrompt = "You are MediBot, a helpful medical assistant. Give a short, clear, and professional answer. Start your answer immediately.";
         }
 
         const startTime = Date.now();

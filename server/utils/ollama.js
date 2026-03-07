@@ -36,7 +36,7 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
             options: {
                 temperature: 0.6,
                 num_ctx: 2048,
-                num_predict: 250 // Enforce brief responses now that thinking bug is fixed
+                num_predict: 800 // High enough to avoid harsh cutoffs if it rambles
             }
         };
 
@@ -103,10 +103,15 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
 
         console.log(`[OLLAMA DEBUG] Stream Complete. Final Content Length: ${fullText.length}`);
 
-        // REASONING STRIPPER: Remove <think>, Thinking..., Thought:, etc.
+        // AGGRESSIVE REASONING STRIPPER: Remove <think>, Thinking..., Thought:, Analyze, etc.
         let text = fullText.trim();
         text = text.replace(/<think>[\s\S]*?<\/think>/gi, '');
         text = text.replace(/(Thinking Process:|Wait:|Thought:|Reasoning:|Thinking\.\.\.)[\s\S]*?(?=\n\n|\n[A-Z]|\*\*|$)/gi, '');
+        text = text.replace(/1\.\s*\*\*Analyze the Request:\*\*[\s\S]*?(?=\n\n(?:Here is|The answer is|Hi|Hello)|\n\n[A-Z][a-z]+|$)/gi, '');
+        text = text.replace(/\*\*(Determine Content|Drafting the Content|Evaluate Safety & Policy):\*\*[\s\S]*?(?=\n\n(?:Here is|The answer is|Hi|Hello)|\n\n[A-Z][a-z]+|$)/gi, '');
+
+        // Clean up weird artifacts left by the model's internal dialog
+        text = text.replace(/^\s*\*?\s*(Title:.*|System Instruction:.*|Confidence Score:.*|Topic:.*|Tone:.*)\s*$/gmi, '');
         text = text.trim();
 
         if (isJson) {
