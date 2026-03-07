@@ -36,7 +36,7 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
             options: {
                 temperature: 0.6,
                 num_ctx: 2048,
-                num_predict: 600
+                num_predict: 250 // Enforce brief responses now that thinking bug is fixed
             }
         };
 
@@ -61,10 +61,14 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
                     if (!line.trim()) continue;
                     try {
                         const json = JSON.parse(line);
-                        // NOTE: /api/chat returns { message: { content: '...' } }
-                        // /api/generate returned { response: '...' }
-                        if (json.message && typeof json.message.content === 'string') {
-                            fullText += json.message.content;
+                        // In recent Ollama versions, <think> blocks go to json.message.thinking
+                        // Qwen 0.8b often puts its ENTIRE response here and leaves content blank.
+                        if (json.message) {
+                            if (typeof json.message.content === 'string' && json.message.content) {
+                                fullText += json.message.content;
+                            } else if (typeof json.message.thinking === 'string' && json.message.thinking) {
+                                fullText += json.message.thinking;
+                            }
                         }
                         if (json.done) resolve();
                     } catch (e) {
@@ -78,22 +82,26 @@ const talkToOllama = async (systemPrompt, userMessage, model = 'qwen3.5:0.8b', i
                 if (buffer.trim()) {
                     try {
                         const json = JSON.parse(buffer);
-                        if (json.message && typeof json.message.content === 'string') {
-                            fullText += json.message.content;
+                        if (json.message) {
+                            if (typeof json.message.content === 'string' && json.message.content) {
+                                fullText += json.message.content;
+                            } else if (typeof json.message.thinking === 'string' && json.message.thinking) {
+                                fullText += json.message.thinking;
+                            }
                         }
                     } catch (e) { }
                 }
                 resolve();
             });
 
-            // Safety timeout
+            // Safety timeout (expanded to 120s to account for intense reasoning on small CPUs)
             setTimeout(() => {
                 console.warn('[OLLAMA] Stream manual timeout reached.');
                 resolve();
-            }, 60000);
+            }, 120000);
         });
 
-        console.log(`[OLLAMA DEBUG] Stream Complete. Collected Length: ${fullText.length}`);
+        console.log(`[OLLAMA DEBUG] Stream Complete. Final Content Length: ${fullText.length}`);
 
         // REASONING STRIPPER: Remove <think>, Thinking..., Thought:, etc.
         let text = fullText.trim();
