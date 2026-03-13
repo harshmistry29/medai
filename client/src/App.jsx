@@ -7,6 +7,7 @@ import AISymptomCheck from './pages/AISymptomCheck';
 import DoctorSearch from './pages/DoctorSearch';
 import Dashboard from './pages/Dashboard';
 import Wellness from './pages/Wellness';
+import GymRoutine from './pages/GymRoutine';
 import DoctorDashboard from './pages/DoctorDashboard';
 import MediBot from './components/MediBot';
 import useStore from './store/useStore';
@@ -30,6 +31,7 @@ const App = () => {
         <Route path="/doctors" element={user?.role === 'patient' ? <DoctorSearch /> : <Navigate to="/login" />} />
         <Route path="/dashboard" element={user?.role === 'patient' ? <Dashboard /> : <Navigate to="/login" />} />
         <Route path="/wellness" element={user?.role === 'patient' ? <Wellness /> : <Navigate to="/login" />} />
+        <Route path="/gym" element={user?.role === 'patient' ? <GymRoutine /> : <Navigate to="/login" />} />
 
         {/* Doctor Only Routes */}
         <Route path="/doctor-dashboard" element={user?.role === 'doctor' ? <DoctorDashboard /> : <Navigate to="/login" />} />

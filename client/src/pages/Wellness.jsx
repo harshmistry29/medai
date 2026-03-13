@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import { Activity, Apple, Dumbbell, Target, Plus, Search, Sparkles } from 'lucide-react';
 import useStore from '../store/useStore';
 import Navbar from '../components/Navbar';
@@ -9,6 +10,7 @@ import WorkoutScheduler from '../components/wellness/WorkoutScheduler';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const Wellness = () => {
+    const navigate = useNavigate();
     const { user } = useStore();
     const [loading, setLoading] = useState(true);
     const [wellnessData, setWellnessData] = useState({
@@ -18,7 +20,7 @@ const Wellness = () => {
 
     const [showAddMeal, setShowAddMeal] = useState(false);
     const [showAddWorkout, setShowAddWorkout] = useState(false);
-    const [showGymApp, setShowGymApp] = useState(false);
+    // Removed [showGymApp, setShowGymApp] state
     const [aiPlan, setAiPlan] = useState(null);
     const [generatingPlan, setGeneratingPlan] = useState(false);
     const [showPlanModal, setShowPlanModal] = useState(false);
@@ -303,7 +305,7 @@ const Wellness = () => {
                             <Dumbbell size={18} /> New Session
                         </button>
                         <button
-                            onClick={() => setShowGymApp(true)}
+                            onClick={() => navigate('/gym')} // Changed to navigate to /gym
                             className="flex-1 md:flex-none px-8 py-4 bg-emerald-500 text-white rounded-[1.5rem] font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-emerald-500/30"
                         >
                             <Activity size={18} /> Start Gym
@@ -396,22 +398,7 @@ const Wellness = () => {
                 </section>
             </main>
 
-            {/* Gym App Fullscreen Overlay */}
-            {showGymApp && (
-                <div className="fixed inset-0 z-[200] bg-black bg-opacity-100 flex flex-col pt-16 animate-in slide-in-from-bottom-10 fade-in duration-500">
-                    <button
-                        onClick={() => setShowGymApp(false)}
-                        className="absolute top-4 right-6 z-[210] px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-black text-xs uppercase tracking-widest rounded-full shadow-2xl transition-all flex items-center gap-2 group"
-                    >
-                        <Plus size={16} className="rotate-45 group-hover:rotate-90 transition-transform" /> Close Gym
-                    </button>
-                    <iframe
-                        src="http://localhost:5174"
-                        title="Gym Application"
-                        className="w-full flex-1 border-none bg-transparent"
-                    />
-                </div>
-            )}
+
 
             {/* Log Meal Modal */}
             {showAddMeal && (

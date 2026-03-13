@@ -33,7 +33,7 @@ const MediBot = () => {
             const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
             const { data } = await axios.post(
                 `${API_URL}/ai/chat`,
-                { message: input },
+                { message: input, mode: 'medibot' },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setMessages(prev => [...prev, { role: 'bot', text: data.message }]);
