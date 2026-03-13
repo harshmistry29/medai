@@ -9,5 +9,9 @@
     },
     "devDependencies": {
         "concurrently": "^9.1.2"
+    },
+    "dependencies": {
+        "@google/genai": "^1.44.0",
+        "dotenv": "^17.3.1"
     }
 }
