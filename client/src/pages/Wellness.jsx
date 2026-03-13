@@ -11,7 +11,6 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const Wellness = () => {
     const navigate = useNavigate();
-    const { user } = useStore();
     const [loading, setLoading] = useState(true);
     const [wellnessData, setWellnessData] = useState({
         diet: { macros: { protein: 0, carbs: 0, fats: 0 }, meals: [], caloriesGoal: 2000 },
@@ -50,7 +49,8 @@ const Wellness = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setAiInsight("AI Engine unloaded. System memory released.");
-        } catch (e) {
+        } catch (error) {
+            console.debug('AI unload failed', error);
         } finally {
             setPurging(false);
         }
@@ -130,7 +130,8 @@ const Wellness = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setAiInsight(data.insight);
-        } catch (e) {
+        } catch (error) {
+            console.debug('AI insight failed', error);
             setAiInsight("Insight engine timed out. Re-initialize if memory is stable.");
         }
     };
@@ -145,7 +146,9 @@ const Wellness = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             fetchTodayData();
-        } catch (e) { }
+        } catch (error) {
+            console.debug('Quick log meal failed', error);
+        }
     };
 
     const handleQuickLogWorkout = async (workout) => {
@@ -155,7 +158,9 @@ const Wellness = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             fetchTodayData();
-        } catch (e) { }
+        } catch (error) {
+            console.debug('Quick log workout failed', error);
+        }
     };
 
     const handleDeleteMeal = async (id) => {
@@ -165,7 +170,9 @@ const Wellness = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             fetchTodayData();
-        } catch (e) { }
+        } catch (error) {
+            console.debug('Delete meal failed', error);
+        }
     };
 
     const handleDeleteWorkout = async (id) => {
@@ -175,7 +182,9 @@ const Wellness = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             fetchTodayData();
-        } catch (e) { }
+        } catch (error) {
+            console.debug('Delete workout failed', error);
+        }
     };
 
     const handleAddMeal = async (e) => {

@@ -38,6 +38,7 @@ const MediBot = () => {
             );
             setMessages(prev => [...prev, { role: 'bot', text: data.message }]);
         } catch (error) {
+            console.error('Chat error:', error);
             setMessages(prev => [...prev, { role: 'bot', text: "Sorry, I'm having trouble connecting right now." }]);
         } finally {
             setLoading(false);
