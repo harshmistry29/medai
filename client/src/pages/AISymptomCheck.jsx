@@ -14,7 +14,7 @@ const SYMPTOMS_LIST = [
 ];
 
 const AISymptomCheck = () => {
-    const { token } = useStore();
+    const { token, aiMode } = useStore();
     const [selectedSymptoms, setSelectedSymptoms] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(false);
@@ -33,6 +33,7 @@ const AISymptomCheck = () => {
     const [chatInput, setChatInput] = useState('');
     const [chatLoading, setChatLoading] = useState(false);
     const isPredicting = React.useRef(false);
+    const aiEngineLabel = aiMode === 'local' ? 'Local Ollama AI Engine' : 'Gemini Cloud AI Engine';
 
     useEffect(() => {
         if (mlPredictionResult) console.log("State Update SUCCESS: mlPredictionResult is now defined:", mlPredictionResult);
@@ -71,13 +72,13 @@ const AISymptomCheck = () => {
             const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
             const { data } = await axios.post(
                 `${API_URL}/ai/analyze-image`,
-                { base64Image: imagePreview, type: imageType },
+                { base64Image: imagePreview, type: imageType, aiMode },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             console.log("Vision result:", data);
             setImageResult(data.analysis);
         } catch (err) {
-            setError(err.response?.data?.message || 'Vision analysis failed. Ensure the model is running.');
+            setError(err.response?.data?.message || 'Vision analysis failed. Ensure the AI engine is reachable.');
         } finally {
             setLoading(false);
         }
@@ -96,12 +97,13 @@ const AISymptomCheck = () => {
             const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
             const { data } = await axios.post(
                 `${API_URL}/ai/chat`,
-                { message: userMsg, mode: analysisMode },
+                { message: userMsg, mode: analysisMode, aiMode },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setChatMessages(prev => [...prev, { role: 'bot', text: data.message }]);
         } catch (err) {
-            setChatMessages(prev => [...prev, { role: 'bot', text: "Error: Failed to reach clinical AI. Ensure Ollama is running." }]);
+            const message = err.response?.data?.message || "Failed to reach clinical AI. Please try again later.";
+            setChatMessages(prev => [...prev, { role: 'bot', text: `Error: ${message}` }]);
         } finally {
             setChatLoading(false);
         }
@@ -255,7 +257,7 @@ const AISymptomCheck = () => {
                                         <div className="flex justify-start animate-pulse">
                                             <div className="bg-[var(--bg-accent)]/20 p-6 rounded-[2rem] rounded-tl-none flex gap-4 border border-white/5">
                                                 <RefreshCcw size={20} className="animate-spin text-[var(--accent)]" />
-                                                <div className="text-sm font-medium italic">Consulting Clinical Database...</div>
+                                                <div className="text-sm font-medium italic">Consulting Clinical AI...</div>
                                             </div>
                                         </div>
                                     )}
@@ -409,7 +411,7 @@ const AISymptomCheck = () => {
                                     <div className="flex justify-between items-center mb-10">
                                         <div className="flex items-center gap-3">
                                             <div className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse" />
-                                            <span className="text-[0.6rem] font-black uppercase tracking-[0.3em] text-[var(--accent)]">Local ML Diagnostic Engine</span>
+                                            <span className="text-[0.6rem] font-black uppercase tracking-[0.3em] text-[var(--accent)]">{aiEngineLabel}</span>
                                         </div>
                                         <button onClick={generatePDF} className="p-4 bg-[var(--accent)]/10 text-[var(--accent)] rounded-2xl hover:bg-[var(--accent)] transition-all group">
                                             <Download size={20} className="group-hover:text-white" />

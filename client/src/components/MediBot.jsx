@@ -11,7 +11,7 @@ const MediBot = () => {
     const [input, setInput] = useState('');
     const [loading, setLoading] = useState(false);
     const messagesEndRef = useRef(null);
-    const { token } = useStore();
+    const { token, aiMode } = useStore();
 
     const scrollToBottom = () => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -33,13 +33,14 @@ const MediBot = () => {
             const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
             const { data } = await axios.post(
                 `${API_URL}/ai/chat`,
-                { message: input, mode: 'medibot' },
+                { message: input, mode: 'medibot', aiMode },
                 { headers: { Authorization: `Bearer ${token}` } }
             );
             setMessages(prev => [...prev, { role: 'bot', text: data.message }]);
         } catch (error) {
             console.error('Chat error:', error);
-            setMessages(prev => [...prev, { role: 'bot', text: "Sorry, I'm having trouble connecting right now." }]);
+            const message = error.response?.data?.message || "Sorry, I'm having trouble connecting right now.";
+            setMessages(prev => [...prev, { role: 'bot', text: message }]);
         } finally {
             setLoading(false);
         }

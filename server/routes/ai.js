@@ -4,7 +4,51 @@ const fs = require('fs');
 const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
-const { talkToOllama } = require('../utils/ollama');
+const { talkToAI } = require('../utils/gemini');
+
+const normalizeAiMode = (mode) => (String(mode || 'api').toLowerCase() === 'local' ? 'local' : 'api');
+
+const getClientErrorMessage = (error) => {
+    const message = String(error?.message || 'AI provider failed');
+    if (message.includes('429') || message.toLowerCase().includes('quota')) {
+        return 'Gemini rejected this request with a quota or rate-limit response. If you just changed keys or server settings, restart the backend so the new key ladder is loaded.';
+    }
+    if (message.includes('API key') || message.includes('403') || message.includes('401')) {
+        return 'Cloud AI authentication failed. Please check the Gemini API keys in server/.env.';
+    }
+    if (message.includes('fetch failed') || message.includes('ENOTFOUND') || message.includes('ECONN')) {
+        return 'Cloud AI network request failed. Please check internet access and try again.';
+    }
+    if (message.includes('Local vision is not configured')) {
+        return 'Local vision is not configured. Install a vision-capable Ollama model and set OLLAMA_VISION_MODEL, or use Cloud mode.';
+    }
+    return 'AI provider failed. Please retry or switch AI mode.';
+};
+
+const normalizeWellnessPlan = (plan) => {
+    if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
+        throw new Error('Plan response was not a JSON object');
+    }
+
+    let dailyRoutine = plan.dailyRoutine || plan.routine || [];
+    if (!Array.isArray(dailyRoutine) && typeof dailyRoutine === 'object') {
+        dailyRoutine = Object.entries(dailyRoutine).map(([time, activity]) => ({
+            time,
+            activity: Array.isArray(activity) ? activity.join(' ') : String(activity)
+        }));
+    }
+
+    return {
+        dailyRoutine: dailyRoutine.slice(0, 8).map((item) => (
+            typeof item === 'string'
+                ? { time: 'TBD', activity: item }
+                : { time: item.time || 'TBD', activity: item.activity || item.task || item.name || 'Wellness activity' }
+        )),
+        nutrition: String(plan.nutrition || plan.nutritionFocus || 'Prioritize protein, fiber, hydration, and minimally processed meals.'),
+        workout: String(plan.workout || plan.training || 'Complete a balanced strength session with mobility work.'),
+        mindset: String(plan.mindset || plan.recovery || 'Keep the plan steady, measurable, and kind to your body.')
+    };
+};
 
 // @desc    Predict disease from symptoms using PURE ML (No AI)
 // @route   POST /api/ai/predict
@@ -140,13 +184,14 @@ router.post('/predict', protect, async (req, res) => {
     }
 });
 
-// @desc    MediBot Chat (Local Ollama)
+// @desc    MediBot Chat (Google Gemini API or Local AI)
 // @route   POST /api/ai/chat
 router.post('/chat', protect, async (req, res) => {
-    const { message, mode } = req.body;
+    const { message, mode, aiMode = 'api' } = req.body;
 
     try {
-        console.log(`\n[AI CHAT API] Request received - Mode: '${mode}', Message: "${message}"`);
+        const selectedAiMode = normalizeAiMode(aiMode);
+        console.log(`\n[AI CHAT API] Request received - Mode: '${mode}', aiMode: '${selectedAiMode}', Message: "${message}"`);
         let systemPrompt = "";
 
         if (mode === 'researcher') {
@@ -156,7 +201,8 @@ router.post('/chat', protect, async (req, res) => {
         }
 
         const startTime = Date.now();
-        const botResponse = await talkToOllama(systemPrompt, message, 'qwen3.5:0.8b');
+        const aiResult = await talkToAI(selectedAiMode, systemPrompt, message);
+        const botResponse = aiResult.content;
         console.log(`[AI CHAT API] Processed in ${Date.now() - startTime}ms`);
 
         let cleanResponse = botResponse.trim();
@@ -165,23 +211,26 @@ router.post('/chat', protect, async (req, res) => {
             cleanResponse = "I'm experiencing a brief sync issue with my clinical database. Could you please rephrase your health question or try again in a few seconds?";
         }
 
-        res.json({ message: cleanResponse });
+        res.json({ message: cleanResponse, provider: aiResult.provider, model: aiResult.model, aiMode: selectedAiMode });
     } catch (error) {
         console.error('[AI CHAT API] Error:', error);
-        res.status(500).json({ message: "Engine sync error. Please try again." });
+        res.status(502).json({ message: getClientErrorMessage(error) });
     }
 });
 
 // @desc    Generate a quick wellness insight one-liner
 // @route   POST /api/ai/wellness-insight
 router.post('/wellness-insight', protect, async (req, res) => {
-    const { diet, workout } = req.body;
+    const { diet, workout, aiMode = 'api' } = req.body;
     try {
+        const selectedAiMode = normalizeAiMode(aiMode);
         const systemPrompt = "You are a Bio-Hacking Coach. Provide a one-sentence, punchy, and highly motivational health insight based on the user's current macros and activity. Keep it under 15 words.";
-        const userMessage = `Today's Stats: Macros(${JSON.stringify(diet.macros)}), Calories Burned(${workout.activity.reduce((acc, curr) => acc + curr.caloriesBurned, 0)}kcal).`;
+        const activity = Array.isArray(workout?.activity) ? workout.activity : [];
+        const totalCalories = activity.reduce((acc, curr) => acc + Number(curr.caloriesBurned || 0), 0);
+        const userMessage = `Today's Stats: Macros(${JSON.stringify(diet?.macros || {})}), Calories Burned(${totalCalories}kcal).`;
 
-        const insight = await talkToOllama(systemPrompt, userMessage, 'qwen3.5:0.8b');
-        res.json({ insight });
+        const aiResult = await talkToAI(selectedAiMode, systemPrompt, userMessage);
+        res.json({ insight: aiResult.content, provider: aiResult.provider, model: aiResult.model, aiMode: selectedAiMode });
     } catch (error) {
         res.json({ insight: "Keep pushing. Your metabolic engine is warming up." });
     }
@@ -190,67 +239,52 @@ router.post('/wellness-insight', protect, async (req, res) => {
 // @desc    Generate Personalized Wellness Plan
 // @route   POST /api/ai/generate-plan
 router.post('/generate-plan', protect, async (req, res) => {
-    const { goal, currentStats, preferences } = req.body;
+    const { goal, currentStats, preferences, aiMode = 'api' } = req.body;
 
     try {
-        const systemPrompt = `You are a High-Performance Health Strategist. Generate a 24-hour Protocol strictly as a valid JSON object. 
-        Focus on: ${goal}. Include specific foods like Eggs, Paneer, or lean proteins. 
-        Structure: { "dailyRoutine": [{ "time": "HH:MM", "activity": "string" }], "nutrition": "string", "workout": "string", "mindset": "string" }.`;
+        const selectedAiMode = normalizeAiMode(aiMode);
+        const systemPrompt = `Create a practical 24-hour wellness protocol as strict JSON.
+        Required shape: { "dailyRoutine": [{ "time": "HH:MM", "activity": "string" }], "nutrition": "string", "workout": "string", "mindset": "string" }.
+        Use 4 to 6 routine items. Focus on: ${goal}. Include eggs, paneer, or lean protein when useful.`;
 
         const userMessage = `Current Telemetry: ${JSON.stringify(currentStats)}\nUser Preferences: ${preferences}`;
 
-        const plan = await talkToOllama(systemPrompt, userMessage, 'qwen3.5:0.8b', true, []);
-        res.json(plan);
+        const aiResult = await talkToAI(selectedAiMode, systemPrompt, userMessage, true);
+        res.json({ ...normalizeWellnessPlan(aiResult.content), provider: aiResult.provider, model: aiResult.model, aiMode: selectedAiMode });
     } catch (error) {
         console.error('Plan Gen Error:', error);
-        res.status(500).json({ message: "Strategic plan generation failed. Ensure the model is running." });
+        res.status(500).json({ message: "Strategic plan generation failed. Ensure the AI engine is reachable." });
     }
 });
 
-// @desc    Image Analysis (Local Vision LLM)
+// @desc    Image Analysis (Google Gemini Vision or Local AI)
 // @route   POST /api/ai/analyze-image
 router.post('/analyze-image', protect, async (req, res) => {
-    const { base64Image, type } = req.body; // type: 'food' or 'disease'
+    const { base64Image, type, aiMode = 'api' } = req.body; // type: 'food' or 'disease'
 
     try {
+        const selectedAiMode = normalizeAiMode(aiMode);
+        console.log(`[VISION API] Request received - aiMode: '${selectedAiMode}', type: '${type}'`);
         const systemPrompt = type === 'food'
-            ? `Analyze this food image. Reply STRICTLY with a valid JSON object containing: "food_item", "calories", "is_healthy" (boolean), and "nutritional_advice". Do not output any <think> text or markdown.`
-            : `Analyze this medical/skin image. Reply STRICTLY with a valid JSON object containing: "condition", "severity", "description", and "recommended_action". Do not output any <think> text or markdown.`;
+            ? `Analyze this food image. Reply STRICTLY with a valid JSON object containing: "food_item", "ingredients" (list of likely ingredients), "is_healthy" (boolean based on ingredients), "calories" (estimate), and "nutritional_advice". Do not output any thinking text or markdown.`
+            : `Analyze this medical/skin image. Reply STRICTLY with a valid JSON object containing: "condition" (name of specific disease/condition), "severity", "description", and "recommended_action". Do not output any thinking text or markdown.`;
 
-        let result;
-        try {
-            result = await talkToOllama(systemPrompt, "Please analyze the attached image based on your instructions.", 'qwen3.5:0.8b', true, [base64Image.replace(/^data:image\/[a-z]+;base64,/, '')]);
+        const mimeMatch = base64Image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+        const mimeType = mimeMatch?.[1] || 'image/jpeg';
+        const base64Data = base64Image.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+        const aiResult = await talkToAI(selectedAiMode, systemPrompt, "Please analyze the attached image based on your instructions.", true, [{ data: base64Data, mimeType }]);
+        const result = aiResult.content;
 
-            // Defend against null or non-object returns from Ollama
-            if (!result || typeof result !== 'object') {
-                throw new Error("Invalid format returned");
-            }
-        } catch (innerError) {
-            console.warn("Vision model parsing failed. Falling back to generic JSON structure.", innerError.message);
-            // Fallback object to prevent UI crash if model hallucinates or rejects image
-            result = type === 'food'
-                ? { food_item: "Unidentified Item", calories: "N/A", is_healthy: false, nutritional_advice: "Local vision model could not confidently identify this image. Please provide clearer visual data." }
-                : { condition: "Visual Analysis Inconclusive", severity: "Unknown", description: "The local vision model could not extract sufficient biometric features from this image.", recommended_action: "Please retry with a clearer image or consult a medical professional." };
+        if (!result || typeof result !== 'object') {
+            throw new Error("Vision model returned an invalid response format");
         }
 
-        res.json({ analysis: result });
+        res.json({ analysis: result, provider: aiResult.provider, model: aiResult.model, aiMode: selectedAiMode });
     } catch (error) {
         console.error('Vision Error:', error);
-        res.status(500).json({ message: "Vision analysis failed. Ensure the model is running and reachable." });
-    }
-});
-
-// @desc    Explicitly unload the model from VRAM
-// @route   POST /api/ai/unload
-router.post('/unload', protect, async (req, res) => {
-    try {
-        const { model = 'qwen3.5:0.8b' } = req.body;
-        // Sending a keep_alive: 0 request with no message effectively unloads the model
-        await talkToOllama("", "", model);
-        res.json({ message: "Engine cleared from VRAM." });
-    } catch (error) {
-        res.status(500).json({ message: "Purge signal failed." });
+        res.status(502).json({ message: getClientErrorMessage(error) });
     }
 });
 
 module.exports = router;
+

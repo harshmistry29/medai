@@ -6,6 +6,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const useStore = create((set, get) => ({
     user: JSON.parse(localStorage.getItem('user')) || null,
     token: localStorage.getItem('token') || null,
+    aiMode: localStorage.getItem('aiMode') || 'api',
     loading: false,
     error: null,
 
@@ -64,7 +65,30 @@ const useStore = create((set, get) => ({
         localStorage.setItem('theme', theme);
         document.documentElement.className = `theme-${theme}`;
         set({ theme });
+    },
+
+    setAiMode: (mode) => {
+        localStorage.setItem('aiMode', mode);
+        set({ aiMode: mode });
     }
 }));
+
+// Axios Interceptor for handling expired tokens
+axios.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 401) {
+            console.warn('Unauthorized access detected. Clearing local state...');
+            localStorage.removeItem('user');
+            localStorage.removeItem('token');
+            // We don't use useStore.getState().logout() because it might cause a loop if navigate is called here
+            // Instead we just clear and redirect if we're not on the login/register page already
+            if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
+                window.location.href = '/login?expired=true';
+            }
+        }
+        return Promise.reject(error);
+    }
+);
 
 export default useStore;

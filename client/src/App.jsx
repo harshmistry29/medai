@@ -9,6 +9,7 @@ import Dashboard from './pages/Dashboard';
 import Wellness from './pages/Wellness';
 import GymRoutine from './pages/GymRoutine';
 import DoctorDashboard from './pages/DoctorDashboard';
+import DoctorPatients from './pages/DoctorPatients';
 import MediBot from './components/MediBot';
 import useStore from './store/useStore';
 
@@ -35,6 +36,7 @@ const App = () => {
 
         {/* Doctor Only Routes */}
         <Route path="/doctor-dashboard" element={user?.role === 'doctor' ? <DoctorDashboard /> : <Navigate to="/login" />} />
+        <Route path="/doctor-patients" element={user?.role === 'doctor' ? <DoctorPatients /> : <Navigate to="/login" />} />
 
         {/* Redirect if user tries to access unauthorized role-specific pages */}
         <Route path="*" element={<Navigate to="/" />} />

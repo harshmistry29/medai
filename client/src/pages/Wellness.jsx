@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
-import { Activity, Apple, Dumbbell, Target, Plus, Search, Sparkles } from 'lucide-react';
+import { Activity, Apple, Dumbbell, Target, Plus, Search, Sparkles, CheckSquare } from 'lucide-react';
 import useStore from '../store/useStore';
 import Navbar from '../components/Navbar';
 import MacroTracker from '../components/wellness/MacroTracker';
 import WorkoutScheduler from '../components/wellness/WorkoutScheduler';
+import HabitTracker from '../components/wellness/HabitTracker';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const Wellness = () => {
     const navigate = useNavigate();
+    const { user, aiMode } = useStore();
     const [loading, setLoading] = useState(true);
     const [wellnessData, setWellnessData] = useState({
         diet: { macros: { protein: 0, carbs: 0, fats: 0 }, meals: [], caloriesGoal: 2000 },
@@ -24,8 +26,9 @@ const Wellness = () => {
     const [generatingPlan, setGeneratingPlan] = useState(false);
     const [showPlanModal, setShowPlanModal] = useState(false);
     const [showGuide, setShowGuide] = useState(false);
-    const [aiInsight, setAiInsight] = useState("AI is currently in standby mode to save system memory.");
-    const [purging, setPurging] = useState(false);
+    const [showHabitTracker, setShowHabitTracker] = useState(false);
+    const [aiInsight, setAiInsight] = useState("AI is analyzing your wellness data...");
+    const aiEngineLabel = aiMode === 'local' ? 'Local Ollama AI Engine' : 'Gemini Cloud AI Engine';
 
     const PRESETS = {
         meals: [
@@ -39,21 +42,6 @@ const Wellness = () => {
             { type: "Brisk Walk", duration: 30, caloriesBurned: 150, intensity: "Moderate" },
             { type: "Yoga Flow", duration: 20, caloriesBurned: 80, intensity: "Low" }
         ]
-    };
-
-    const handlePurgeVRAM = async () => {
-        setPurging(true);
-        try {
-            const token = localStorage.getItem('token');
-            await axios.post(`${API_URL}/ai/unload`, {}, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setAiInsight("AI Engine unloaded. System memory released.");
-        } catch (error) {
-            console.debug('AI unload failed', error);
-        } finally {
-            setPurging(false);
-        }
     };
 
     useEffect(() => {
@@ -125,14 +113,14 @@ const Wellness = () => {
             const token = localStorage.getItem('token');
             const { data } = await axios.post(`${API_URL}/ai/wellness-insight`, {
                 diet: wellnessData.diet,
-                workout: wellnessData.workout
+                workout: wellnessData.workout,
+                aiMode
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setAiInsight(data.insight);
-        } catch (error) {
-            console.debug('AI insight failed', error);
-            setAiInsight("Insight engine timed out. Re-initialize if memory is stable.");
+        } catch (e) {
+            setAiInsight("Strategic insight unavailable. Please check your network connection.");
         }
     };
 
@@ -239,7 +227,8 @@ const Wellness = () => {
             const { data } = await axios.post(`${API_URL}/ai/generate-plan`, {
                 goal: 'Optimize strength and metabolic vitality',
                 currentStats: wellnessData,
-                preferences: 'High protein, include Eggs/Paneer, emphasis on Strength Training'
+                preferences: 'High protein, include Eggs/Paneer, emphasis on Strength Training',
+                aiMode
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -274,14 +263,7 @@ const Wellness = () => {
                             <div className="p-2 bg-[var(--accent)]/10 rounded-lg">
                                 <Sparkles size={20} className="text-[var(--accent)]" />
                             </div>
-                            <span className="text-xs font-black uppercase tracking-[0.3em] text-[var(--text-muted)]">Bio-Hacking Dashboard</span>
-                            <button
-                                onClick={handlePurgeVRAM}
-                                disabled={purging}
-                                className={`ml-4 text-[0.55rem] font-black uppercase px-3 py-1 rounded-full border border-red-500/20 text-red-500 hover:bg-red-500/10 transition-all ${purging ? 'animate-pulse' : ''}`}
-                            >
-                                {purging ? 'Releasing Memory...' : 'Release AI Memory'}
-                            </button>
+                            <span className="text-xs font-black uppercase tracking-[0.3em] text-[var(--accent)]">{aiEngineLabel}</span>
                         </div>
                         <h1 className="text-5xl md:text-6xl font-black tracking-tighter leading-none">
                             VITALITY <br />
@@ -318,6 +300,12 @@ const Wellness = () => {
                             className="flex-1 md:flex-none px-8 py-4 bg-emerald-500 text-white rounded-[1.5rem] font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-emerald-500/30"
                         >
                             <Activity size={18} /> Start Gym
+                        </button>
+                        <button
+                            onClick={() => setShowHabitTracker(true)}
+                            className="flex-1 md:flex-none px-8 py-4 bg-indigo-500 text-white rounded-[1.5rem] font-black text-xs uppercase tracking-widest flex items-center justify-center gap-3 hover:scale-105 active:scale-95 transition-all shadow-2xl shadow-indigo-500/30"
+                        >
+                            <CheckSquare size={18} /> Track Habits
                         </button>
                     </div>
                 </header>
@@ -619,6 +607,15 @@ const Wellness = () => {
                         >
                             Initialize Journey
                         </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Habit Tracker Modal */}
+            {showHabitTracker && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl animate-in fade-in duration-300">
+                    <div className="w-full max-w-4xl h-[80vh] bg-[var(--bg-card)] border border-white/5 rounded-[3rem] p-8 md:p-12 shadow-2xl relative overflow-hidden">
+                        <HabitTracker onClose={() => setShowHabitTracker(false)} />
                     </div>
                 </div>
             )}

@@ -17,6 +17,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+*.log
+
+# Editor folders
+.vscode/
+.idea/
 
 # Editor folders
 .vscode/
@@ -30,3 +35,17 @@ pnpm-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# Documents & temporary files (avoid committing private PDF/Word/Zip/Text extracts)
+*.pdf
+*.docx
+*.zip
+docx_content/
+docx_plain.txt
+docx_text.txt
+models.txt
+models_utf8.txt
+
+# Standalone experimental folders
+gym_app/
+lite-habit-tracker/
