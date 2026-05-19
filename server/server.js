@@ -57,7 +57,7 @@ connectDB();
 
 // Basic Route
 app.get('/', (req, res) => {
-    res.send('MedAI API is running...');
+    res.send('HealthSense AI API is running...');
 });
 
 const authRoutes = require('./routes/auth');
@@ -80,7 +80,7 @@ const server = app.listen(PORT, () => {
 
 server.on('error', (error) => {
     if (error.code === 'EADDRINUSE') {
-        console.error(`Port ${PORT} is already in use. Stop the existing server or run npm run dev again to clear a stale MedAI server process.`);
+        console.error(`Port ${PORT} is already in use. Stop the existing server or run npm run dev again to clear a stale HealthSense AI server process.`);
         process.exit(1);
     }
 

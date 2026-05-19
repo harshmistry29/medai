@@ -28,7 +28,7 @@ const Login = () => {
                         <div className="bg-[var(--accent)] p-2 rounded-lg group-hover:rotate-12 transition-transform">
                             <Activity className="text-white w-6 h-6" />
                         </div>
-                        <span className="text-2xl font-bold text-[var(--text-main)] tracking-tight">Med<span className="text-[var(--accent)]">AI</span></span>
+                        <span className="text-2xl font-bold text-[var(--text-main)] tracking-tight">HealthSense <span className="text-[var(--accent)]">AI</span></span>
                     </div>
                     <h1 className="text-3xl font-bold text-[var(--text-main)]">Welcome Back</h1>
                     <p className="text-[var(--text-muted)] mt-2">Log in to access your health portal.</p>
@@ -81,7 +81,7 @@ const Login = () => {
                 </form>
 
                 <p className="text-center text-[var(--text-muted)] text-sm mt-10">
-                    Don't have an account? <Link to="/register" className="text-[var(--accent)] font-bold hover:underline">Join MedAI</Link>
+                    Don't have an account? <Link to="/register" className="text-[var(--accent)] font-bold hover:underline">Join HealthSense AI</Link>
                 </p>
             </div>
         </div>

@@ -65,7 +65,7 @@ const GymRoutine = () => {
                                 </div>
                             </div>
                             <div className="text-right hidden sm:block">
-                                <span className="text-[10px] font-mono text-[#94a3b8] tracking-[0.2em] uppercase">Gym Elite v5.0 // MedAI NATIVE</span>
+                                <span className="text-[10px] font-mono text-[#94a3b8] tracking-[0.2em] uppercase">Gym Elite v5.0 // HealthSense AI NATIVE</span>
                             </div>
                         </header>
 

@@ -47,7 +47,7 @@ const Register = () => {
                         <div className="bg-gradient-to-br from-[var(--accent)] to-indigo-500 p-3 rounded-2xl shadow-lg group-hover:rotate-12 transition-transform">
                             <Activity className="text-white w-7 h-7" />
                         </div>
-                        <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter italic">MED<span className="text-[var(--accent)]">AI</span></span>
+                        <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter italic">HealthSense <span className="text-[var(--accent)]">AI</span></span>
                     </div>
                     <h1 className="text-4xl font-black text-[var(--text-main)] tracking-tighter uppercase italic">Protocol Registration</h1>
                     <p className="text-[var(--text-muted)] mt-4 font-bold text-sm opacity-60 uppercase tracking-widest">Connect to the medical intelligence network.</p>

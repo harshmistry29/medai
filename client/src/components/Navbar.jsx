@@ -21,7 +21,7 @@ const Navbar = () => {
                         <Activity className="text-white w-6 h-6" />
                     </div>
                     <span className="text-2xl font-black text-[var(--text-main)] tracking-tighter uppercase italic">
-                        Med<span className="text-[var(--accent)]">AI</span>
+                        HealthSense <span className="text-[var(--accent)]">AI</span>
                     </span>
                 </Link>
 

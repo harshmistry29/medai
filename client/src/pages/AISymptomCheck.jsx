@@ -161,7 +161,7 @@ const AISymptomCheck = () => {
         doc.setTextColor(255, 255, 255);
         doc.setFontSize(26);
         doc.setFont('helvetica', 'bold');
-        doc.text('MEDAI CLINICAL REPORT', 20, 25);
+        doc.text('HEALTHSENSE AI CLINICAL REPORT', 20, 25);
         doc.setFontSize(10);
         doc.text(`Biometric ML Assessment | Generated: ${timestamp}`, 20, 33);
 
@@ -204,7 +204,7 @@ const AISymptomCheck = () => {
             theme: 'grid'
         });
 
-        doc.save(`MedAI_Report_${Date.now()}.pdf`);
+        doc.save(`HealthSenseAI_Report_${Date.now()}.pdf`);
     };
 
     console.log(`[RENDER VERIFY] Mode: ${analysisMode}, Result: ${!!mlPredictionResult}, Loading: ${resultsLoading}`);

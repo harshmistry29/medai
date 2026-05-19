@@ -226,7 +226,7 @@ Email: ${selectedPatient.email}
 Clinical History Logs:
 ${historyPrompt}
 
-As an AI Clinical Decision Support assistant in MedAI, formulate a high-end structured evaluation report for the supervising physician.
+As an AI Clinical Decision Support assistant in HealthSense AI, formulate a high-end structured evaluation report for the supervising physician.
 Follow these guidelines:
 1. Provide a detailed "### Clinical Telemetry Synthesis" outlining trends and current status.
 2. Flag any "### Physiological Warnings" (e.g. Hypertension, Dysglycemia, Low SpO2, Testosterone deficiency) with clear reasoning.
@@ -553,7 +553,7 @@ Follow these guidelines:
                                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-6">
                                     <div>
                                         <h4 className="text-lg font-black text-[var(--text-main)] uppercase tracking-tight italic flex items-center gap-2">
-                                            <Sparkles className="text-indigo-500" size={20} /> MedAI Clinical Decision Support
+                                            <Sparkles className="text-indigo-500" size={20} /> HealthSense AI Clinical Decision Support
                                         </h4>
                                         <p className="text-xs font-semibold text-[var(--text-muted)] uppercase mt-1 tracking-wider">AI Synthesis of historic patient telemetry, highlighting vital risks and therapeutic interventions.</p>
                                     </div>
@@ -580,7 +580,7 @@ Follow these guidelines:
                                         <div dangerouslySetInnerHTML={{ __html: parseMarkdown(aiReport) }} />
                                         <div className="mt-8 pt-6 border-t border-white/5 text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest flex items-center gap-2">
                                             <ShieldAlert size={14} className="text-amber-500" />
-                                            Clinical Advisory: MedAI CDSS provides analysis assistance. Final therapeutic discretion remains with the physician.
+                                            Clinical Advisory: HealthSense AI CDSS provides analysis assistance. Final therapeutic discretion remains with the physician.
                                         </div>
                                     </div>
                                 )}

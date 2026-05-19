@@ -55,7 +55,7 @@ export const LandingPage = ({ onStart }) => {
             {/* Bottom Info Overlay */}
             <div className="fixed bottom-10 left-0 w-full px-10 hidden md:flex justify-between items-center opacity-30 pointer-events-none">
                 <div className="text-[10px] font-mono font-bold">ID: WORKOUT_CMD_E_1.0</div>
-                <div className="text-[10px] font-mono font-bold">MedAI NATIVE ADAPTATION</div>
+                <div className="text-[10px] font-mono font-bold">HealthSense AI NATIVE ADAPTATION</div>
             </div>
         </div>
     );

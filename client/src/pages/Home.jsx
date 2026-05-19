@@ -93,7 +93,7 @@ const Home = () => {
                 <div className="max-w-7xl mx-auto">
                     <div className="grid md:grid-cols-4 gap-12 mb-20">
                         <div className="col-span-2">
-                            <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter mb-6 block">MED<span className="text-[var(--accent)]">AI</span></span>
+                            <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter mb-6 block">HealthSense <span className="text-[var(--accent)]">AI</span></span>
                             <p className="text-[var(--text-muted)] max-w-xs font-medium opacity-60">The world's first decentralized medical intelligence ecosystem. Designed for the proactive human.</p>
                         </div>
                         <div className="space-y-4">
@@ -110,7 +110,7 @@ const Home = () => {
                         </div>
                     </div>
                     <div className="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
-                        <p className="text-[var(--text-muted)] text-[0.65rem] font-black uppercase tracking-widest opacity-40">&copy; 2026 MedAI Intelligence Systems. v1.0.4-beta</p>
+                        <p className="text-[var(--text-muted)] text-[0.65rem] font-black uppercase tracking-widest opacity-40">&copy; 2026 HealthSense AI Intelligence Systems. v1.0.4-beta</p>
                         <div className="flex gap-8">
                             <Zap className="text-[var(--text-muted)] opacity-20 hover:opacity-100 transition-opacity cursor-pointer" size={20} />
                             <ShieldCheck className="text-[var(--text-muted)] opacity-20 hover:opacity-100 transition-opacity cursor-pointer" size={20} />
