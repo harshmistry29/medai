@@ -3,7 +3,7 @@ import { Calendar, Plus, Clock, Zap, Trash2 } from 'lucide-react';
 
 const WorkoutScheduler = ({ activity = [], onAddWorkout, onDeleteWorkout }) => {
     return (
-        <div className="bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 h-full flex flex-col shadow-2xl overflow-hidden">
+        <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[2.5rem] p-8 h-full flex flex-col shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between mb-8">
                 <h3 className="text-xl font-black text-[var(--text-main)] flex items-center gap-3 uppercase italic">
                     <div className="p-2 bg-yellow-500/10 rounded-xl text-yellow-500"><Zap size={20} /></div>

@@ -5,7 +5,7 @@ import ThemeSwitcher from './ThemeSwitcher';
 import useStore from '../store/useStore';
 
 const Navbar = () => {
-    const { user, logout, aiMode, setAiMode } = useStore();
+    const { user, logout } = useStore();
     const navigate = useNavigate();
     const location = useLocation();
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -61,15 +61,6 @@ const Navbar = () => {
                 <div className="flex items-center gap-6">
                     <div className="hidden sm:flex items-center gap-3">
                         <ThemeSwitcher />
-                        {user && (
-                            <button
-                                onClick={() => setAiMode(aiMode === 'api' ? 'local' : 'api')}
-                                className={`px-4 py-2 rounded-xl text-[0.6rem] font-black uppercase tracking-widest transition-all shadow-md flex items-center gap-2 border border-white/10 ${aiMode === 'api' ? 'bg-indigo-500/90 hover:bg-indigo-500 text-white' : 'bg-emerald-500/90 hover:bg-emerald-500 text-white'}`}
-                                title={aiMode === 'api' ? 'Using Cloud API (Gemini)' : 'Using Local AI (Ollama)'}
-                            >
-                                {aiMode === 'api' ? '☁️ Cloud' : '💻 Local'}
-                            </button>
-                        )}
                     </div>
                     {user ? (
                         <div className="flex items-center gap-4">
@@ -134,14 +125,6 @@ const Navbar = () => {
                     })}
                     <div className="flex items-center justify-between pt-2 sm:hidden">
                         <ThemeSwitcher />
-                        {user && (
-                            <button
-                                onClick={() => setAiMode(aiMode === 'api' ? 'local' : 'api')}
-                                className={`px-4 py-2 rounded-xl text-[0.6rem] font-black uppercase tracking-widest text-white ${aiMode === 'api' ? 'bg-indigo-500' : 'bg-emerald-500'}`}
-                            >
-                                {aiMode === 'api' ? '☁️ Cloud' : '💻 Local'}
-                            </button>
-                        )}
                     </div>
                 </div>
             )}

@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, Send, Bot, RotateCcw } from 'lucide-react';
 import api from '../utils/api';
-import useStore from '../store/useStore';
 
 const INITIAL_MESSAGE = {
     role: 'bot',
@@ -21,7 +20,6 @@ const MediBot = () => {
     const [loading, setLoading] = useState(false);
     const messagesEndRef = useRef(null);
     const abortControllerRef = useRef(null);
-    const { aiMode } = useStore();
 
     useEffect(() => {
         if (isOpen) {
@@ -39,6 +37,7 @@ const MediBot = () => {
         const trimmed = String(textToSend || '').trim();
         if (!trimmed || loading) return;
 
+        const history = messages.slice(-8);
         setMessages((prev) => [...prev.slice(-29), { role: 'user', text: trimmed }]);
         setInput('');
         setLoading(true);
@@ -50,7 +49,7 @@ const MediBot = () => {
         try {
             const { data } = await api.post(
                 '/ai/chat',
-                { message: trimmed, mode: 'medibot', aiMode },
+                { message: trimmed, mode: 'medibot', history },
                 { signal: controller.signal }
             );
             setMessages((prev) => [...prev.slice(-29), { role: 'bot', text: data.message }]);

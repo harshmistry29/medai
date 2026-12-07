@@ -11,6 +11,7 @@ const DoctorDashboard = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [urgentOnly, setUrgentOnly] = useState(false);
+    const [actionError, setActionError] = useState(null);
 
     const { token } = useStore();
     const navigate = useNavigate();
@@ -39,16 +40,18 @@ const DoctorDashboard = () => {
     }, [token]);
 
     const handleStatusUpdate = async (id, status) => {
+        setActionError(null);
         try {
             await api.put(`/appointments/${id}/status`, { status });
             invalidateApiCache('/appointments');
             setAppointments((prev) => prev.map((app) => (app._id === id ? { ...app, status } : app)));
         } catch (err) {
-            alert(err.response?.data?.message || 'Failed to update status');
+            setActionError(err.response?.data?.message || 'Failed to update status');
         }
     };
 
     const handleCompleteSession = async (id, patientId) => {
+        setActionError(null);
         try {
             await api.put(`/appointments/${id}/status`, { status: 'completed' });
             invalidateApiCache('/appointments');
@@ -57,7 +60,7 @@ const DoctorDashboard = () => {
             }
             navigate('/doctor-patients');
         } catch (err) {
-            alert(err.response?.data?.message || 'Failed to complete session');
+            setActionError(err.response?.data?.message || 'Failed to complete session');
         }
     };
 
@@ -130,6 +133,12 @@ const DoctorDashboard = () => {
                 </div>
 
                 {/* Filters Console */}
+                {actionError && (
+                    <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs font-bold">
+                        {actionError}
+                    </div>
+                )}
+
                 <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[2rem] p-6 mb-8 shadow-2xl flex flex-col md:flex-row gap-6 items-stretch md:items-center justify-between">
                     <div className="relative flex-1">
                         <input
@@ -278,8 +287,17 @@ const DoctorDashboard = () => {
                                     </div>
 
                                     {app.patientNotes && (
-                                        <div className="mt-8 pt-8 border-t border-white/5 relative z-10 animate-in slide-in-from-top-4">
-                                            <div className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3 opacity-50">Patient Notes & Context</div>
+                                        <div className="mt-8 pt-8 border-t border-[var(--border-color)]/40 relative z-10">
+                                            <div className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-widest mb-3 opacity-60">Patient Notes &amp; Symptoms</div>
+                                            {app.symptoms?.length > 0 && (
+                                                <div className="flex flex-wrap gap-2 mb-3">
+                                                    {app.symptoms.map((sym, idx) => (
+                                                        <span key={idx} className="px-3 py-1 rounded-lg bg-[var(--accent)]/15 text-[var(--text-main)] text-[10px] font-black uppercase border border-[var(--border-color)]">
+                                                            {sym}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
                                             <p className="text-sm font-medium text-[var(--text-main)] bg-[var(--bg-accent)]/30 p-6 rounded-2xl italic border-l-4 border-[var(--accent)]">
                                                 "{app.patientNotes}"
                                             </p>

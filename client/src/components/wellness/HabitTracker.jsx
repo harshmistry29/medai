@@ -31,6 +31,7 @@ const HabitTracker = ({ onClose }) => {
   const [newHabit, setNewHabit] = useState('');
   const [newCategory, setNewCategory] = useState('Medical');
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   useEffect(() => {
     localStorage.setItem('wellness_habits', JSON.stringify(habits));
@@ -64,9 +65,8 @@ const HabitTracker = ({ onClose }) => {
   };
 
   const deleteHabit = (id) => {
-    if(window.confirm("Are you sure you want to delete this habit?")) {
-      setHabits(habits.filter(h => h.id !== id));
-    }
+    setHabits(habits.filter(h => h.id !== id));
+    setConfirmDeleteId(null);
   };
 
   const getTodayStr = () => {
@@ -128,9 +128,11 @@ const HabitTracker = ({ onClose }) => {
           <h2 className="text-3xl font-black text-[var(--text-main)] uppercase tracking-tighter">Wellness Habits</h2>
           <p className="text-[var(--text-muted)] text-sm font-bold uppercase tracking-widest mt-1">Track medical, diet, and exercise routines</p>
         </div>
-        <button onClick={onClose} className="p-2 bg-[var(--bg-accent)] rounded-full hover:scale-110 transition-all text-[var(--text-muted)] hover:text-white">
-          <X size={24} />
-        </button>
+        {onClose && (
+          <button onClick={onClose} className="p-2 bg-[var(--bg-accent)] rounded-full hover:scale-110 transition-all text-[var(--text-muted)] hover:text-white">
+            <X size={24} />
+          </button>
+        )}
       </div>
 
       <div className="flex gap-4 mb-6 border-b border-white/5 pb-2">
@@ -219,9 +221,16 @@ const HabitTracker = ({ onClose }) => {
                             <p className="text-[0.65rem] font-bold text-[var(--text-muted)] uppercase tracking-widest">{habit.category}</p>
                           </div>
                         </div>
-                        <button onClick={() => deleteHabit(habit.id)} className="text-[var(--text-muted)] hover:text-red-500 transition-colors p-1">
-                          <Trash2 size={16} />
-                        </button>
+                        {confirmDeleteId === habit.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <button onClick={() => deleteHabit(habit.id)} className="px-2 py-1 rounded-lg bg-red-500 text-white text-[10px] font-black uppercase">Delete</button>
+                            <button onClick={() => setConfirmDeleteId(null)} className="px-2 py-1 rounded-lg bg-[var(--bg-accent)] text-[var(--text-muted)] text-[10px] font-bold uppercase">Cancel</button>
+                          </div>
+                        ) : (
+                          <button onClick={() => setConfirmDeleteId(habit.id)} className="text-[var(--text-muted)] hover:text-red-500 transition-colors p-1" title="Delete habit">
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                       </div>
                       
                       <div className="flex items-center justify-between mt-4">

@@ -18,23 +18,18 @@ let cachedEnvKeys = null;
 let cachedEnvConfig = {};
 let keyRoundRobinCursor = 0;
 
-const OLLAMA_BASE_URL = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/$/, '');
-const LOCAL_TEXT_MODEL = process.env.OLLAMA_MODEL || 'qwen3.5:0.8b';
-const LOCAL_VISION_MODEL = process.env.OLLAMA_VISION_MODEL || LOCAL_TEXT_MODEL;
-const OLLAMA_KEEP_ALIVE = process.env.OLLAMA_KEEP_ALIVE || '10m';
-const CLOUD_FALLBACK_TO_LOCAL = process.env.AI_CLOUD_FALLBACK_TO_LOCAL === 'true';
-const GEMINI_KEY_COOLDOWN_MS = Number(process.env.GEMINI_KEY_COOLDOWN_MS || 10 * 60 * 1000);
+const GEMINI_KEY_COOLDOWN_MS = Number(process.env.GEMINI_KEY_COOLDOWN_MS || 60 * 1000);
 const UNSUPPORTED_MODEL_COOLDOWN_MS = 60 * 60 * 1000;
 const INVALID_KEY_COOLDOWN_MS = 60 * 60 * 1000;
-const TRANSIENT_COOLDOWN_MS = 15 * 1000;
+const TRANSIENT_COOLDOWN_MS = 10 * 1000;
 const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 25000);
 
+// Verified live fast & standard Gemini models (avoid retired 2.5-flash-lite 404)
 const FALLBACK_GEMINI_MODELS = [
     'gemini-2.5-flash',
-    'gemini-2.5-flash-lite',
-    'gemini-flash-latest',
-    'gemini-3-flash-preview',
-    'gemini-2.5-pro'
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-flash-latest'
 ];
 
 const parseModelList = (rawModels) => {
@@ -42,7 +37,7 @@ const parseModelList = (rawModels) => {
     return source
         .split(',')
         .map((model) => model.trim())
-        .filter(Boolean);
+        .filter((model) => model && model !== 'gemini-2.5-flash-lite');
 };
 
 const extractSortedKeys = (sourceObj) => {
@@ -53,9 +48,31 @@ const extractSortedKeys = (sourceObj) => {
         .filter((key, index, all) => key && all.indexOf(key) === index);
 };
 
+const syncKeyTracking = (currentKeys) => {
+    currentKeys.forEach((key, index) => {
+        if (lastKnownKeys.get(index) !== key) {
+            lastKnownKeys.set(index, key);
+            keyGlobalCooldownUntil.delete(index);
+            for (const mapKey of Array.from(keyCooldownUntil.keys())) {
+                if (mapKey === index || String(mapKey).startsWith(`${index}:`)) {
+                    keyCooldownUntil.delete(mapKey);
+                }
+            }
+            console.log(`[GEMINI] Detected key update at slot ${index + 1}. Resetting cooldown.`);
+        }
+    });
+
+    const keySet = new Set(currentKeys);
+    for (const cachedKey of genAIClientCache.keys()) {
+        if (!keySet.has(cachedKey)) {
+            genAIClientCache.delete(cachedKey);
+        }
+    }
+};
+
 /**
  * Reads Gemini API keys & model config with stat-mtime caching so we avoid
- * synchronous disk I/O and process.env mutation on every single AI request.
+ * synchronous disk I/O on every single AI request while supporting hot .env key updates.
  */
 const getEnvSnapshot = () => {
     const now = Date.now();
@@ -101,29 +118,6 @@ const getEnvSnapshot = () => {
     return { keys: cachedEnvKeys, config: cachedEnvConfig };
 };
 
-const syncKeyTracking = (currentKeys) => {
-    currentKeys.forEach((key, index) => {
-        if (lastKnownKeys.get(index) !== key) {
-            lastKnownKeys.set(index, key);
-            keyGlobalCooldownUntil.delete(index);
-            for (const mapKey of Array.from(keyCooldownUntil.keys())) {
-                if (mapKey === index || String(mapKey).startsWith(`${index}:`)) {
-                    keyCooldownUntil.delete(mapKey);
-                }
-            }
-            console.log(`[GEMINI] Detected key update at slot ${index + 1}. Resetting cooldown.`);
-        }
-    });
-
-    // Drop stale cached clients if a key was removed
-    const keySet = new Set(currentKeys);
-    for (const cachedKey of genAIClientCache.keys()) {
-        if (!keySet.has(cachedKey)) {
-            genAIClientCache.delete(cachedKey);
-        }
-    }
-};
-
 const getGenAIClient = (apiKey) => {
     let client = genAIClientCache.get(apiKey);
     if (!client) {
@@ -133,19 +127,10 @@ const getGenAIClient = (apiKey) => {
     return client;
 };
 
-const normalizeMode = (mode) => {
-    const value = String(mode || 'api').toLowerCase();
-    if (['local', 'ollama', 'offline'].includes(value)) return 'local';
-    return 'api';
-};
-
-const getMaxOutputTokens = (isJson, images, options = {}) => {
+const getMaxOutputTokens = (isJson, options = {}) => {
     if (options.maxTokens) return options.maxTokens;
-    if (images?.length) return 900;
-    return isJson ? 1400 : 480;
+    return isJson ? 1400 : 800;
 };
-
-const providerResult = (content, provider, model) => ({ content, provider, model });
 
 const cleanModelText = (text = '') => {
     return String(text)
@@ -156,7 +141,7 @@ const cleanModelText = (text = '') => {
         .trim();
 };
 
-const parseJsonResponse = (rawText, provider) => {
+const parseJsonResponse = (rawText, provider = 'Gemini') => {
     const text = cleanModelText(rawText);
 
     try {
@@ -173,14 +158,9 @@ const parseJsonResponse = (rawText, provider) => {
 const buildSystemInstruction = (systemPrompt, isJson = false) => {
     const formatRule = isJson
         ? 'Return only valid JSON. Do not include Markdown fences, analysis, or commentary.'
-        : 'Answer directly. Do not include hidden reasoning.';
+        : 'Answer clearly, concisely, and directly.';
 
     return systemPrompt ? `${systemPrompt}\n${formatRule}` : formatRule;
-};
-
-const buildPrompt = (systemPrompt, userMessage, isJson = false) => {
-    const instruction = buildSystemInstruction(systemPrompt, isJson);
-    return `System Instruction: ${instruction}\n\nUser Message: ${userMessage}`;
 };
 
 const classifyGeminiError = (error) => {
@@ -227,30 +207,19 @@ const classifyGeminiError = (error) => {
 
 const getGeminiCooldownMs = (error, configuredCooldownMs) => {
     const message = String(error?.message || '');
-    const defaultMs = Number(configuredCooldownMs || GEMINI_KEY_COOLDOWN_MS);
-
-    // Free tier limit: 0 means that model has zero quota on this key — cool down longer
-    if (message.includes('limit: 0')) {
-        return defaultMs;
-    }
+    const defaultMs = Math.min(Number(configuredCooldownMs || GEMINI_KEY_COOLDOWN_MS), 5 * 60 * 1000);
 
     const retryMatch = message.match(/retryDelay"\s*:\s*"(\d+)s"/i) || message.match(/retry in\s+([\d.]+)s/i);
     if (retryMatch) {
-        return Math.max(1000, Math.ceil(Number(retryMatch[1]) * 1000));
+        return Math.max(2000, Math.ceil(Number(retryMatch[1]) * 1000));
     }
 
     return defaultMs;
 };
 
-const getGeminiModels = (preferredModel, configuredModels, { isJson = false, hasImages = false, taskType = 'standard' } = {}) => {
+const getGeminiModels = (preferredModel, configuredModels, options = {}) => {
     const configured = parseModelList(configuredModels);
-    const defaultPrimary = preferredModel || (
-        isJson || hasImages || taskType === 'researcher'
-            ? 'gemini-2.5-flash'
-            : taskType === 'fast'
-                ? 'gemini-2.5-flash-lite'
-                : 'gemini-2.5-flash'
-    );
+    const defaultPrimary = preferredModel || (options.taskType === 'fast' ? 'gemini-2.5-flash' : 'gemini-2.5-flash');
 
     const now = Date.now();
     return [defaultPrimary, ...configured, ...FALLBACK_GEMINI_MODELS]
@@ -263,7 +232,6 @@ const getAvailableKeyIndexes = (keys, modelName) => {
     const now = Date.now();
     const available = [];
 
-    // Start from round-robin cursor so load distributes evenly across all API keys
     for (let offset = 0; offset < keys.length; offset++) {
         const index = (keyRoundRobinCursor + offset) % keys.length;
         const globalWait = keyGlobalCooldownUntil.get(index) || 0;
@@ -293,19 +261,36 @@ const withTimeout = (promise, timeoutMs, label) => {
     });
 };
 
+const formatGeminiContents = (history, userMessage) => {
+    const contents = [];
+    if (Array.isArray(history)) {
+        for (const item of history.slice(-10)) {
+            const text = String(item?.text || item?.content || '').trim();
+            if (!text) continue;
+            contents.push({
+                role: item.role === 'user' ? 'user' : 'model',
+                parts: [{ text }]
+            });
+        }
+    }
+    contents.push({
+        role: 'user',
+        parts: [{ text: String(userMessage ?? '').trim() }]
+    });
+    return contents;
+};
+
 /**
- * Communicates with Google Gemini API with round-robin key rotation,
- * automatic model fallback, cooldown tracking, and request attempt budgeting.
+ * Calls Google Gemini API with round-robin key rotation, live model fallback,
+ * multi-turn history support, and bounded retries.
  */
-const talkToGemini = async (systemPrompt, userMessage, isJson = false, images = [], modelName = null, options = {}) => {
+const talkToGemini = async (systemPrompt, userMessage, isJson = false, modelName = null, options = {}) => {
     const { keys, config } = getEnvSnapshot();
     if (!keys.length) {
         throw new Error('No Gemini API keys are configured in server/.env');
     }
 
     const models = getGeminiModels(modelName, config.models, {
-        isJson,
-        hasImages: Boolean(images?.length),
         taskType: options.taskType || 'standard'
     });
 
@@ -315,6 +300,7 @@ const talkToGemini = async (systemPrompt, userMessage, isJson = false, images = 
 
     const systemInstruction = buildSystemInstruction(systemPrompt, isJson);
     const maxTotalAttempts = Math.max(1, Number(config.maxAttempts || Math.max(4, keys.length * 2)));
+    const contents = formatGeminiContents(options.history, userMessage);
     const errors = [];
     let attemptsUsed = 0;
 
@@ -332,44 +318,38 @@ const talkToGemini = async (systemPrompt, userMessage, isJson = false, images = 
 
             try {
                 const genAI = getGenAIClient(keys[currentKeyIndex]);
-                const keyRole = currentKeyIndex === 0 ? 'primary' : `secondary ${currentKeyIndex}`;
-                console.log(`[GEMINI] Requesting ${currentModel} using ${keyRole} key (${currentKeyIndex + 1}/${keys.length}) [attempt ${attemptsUsed}/${maxTotalAttempts}]`);
+                console.log(`[GEMINI] Requesting ${currentModel} using key ${currentKeyIndex + 1}/${keys.length} [attempt ${attemptsUsed}/${maxTotalAttempts}]`);
+
+                const generationConfig = {
+                    temperature: isJson ? 0.2 : 0.7,
+                    maxOutputTokens: getMaxOutputTokens(isJson, options),
+                    ...(isJson ? { responseMimeType: 'application/json' } : {})
+                };
+
+                // Zero thinking budget speeds up Gemini 2.5 responses and prevents empty-text token exhaustion
+                if (currentModel.startsWith('gemini-2.5-') && !isJson) {
+                    generationConfig.thinkingConfig = { thinkingBudget: 0 };
+                }
 
                 const model = genAI.getGenerativeModel({
                     model: currentModel,
                     systemInstruction,
-                    generationConfig: {
-                        temperature: isJson ? 0.2 : 0.7,
-                        maxOutputTokens: getMaxOutputTokens(isJson, images, options),
-                        ...(isJson ? { responseMimeType: 'application/json' } : {})
-                    }
+                    generationConfig
                 });
 
-                const content = images?.length
-                    ? [
-                        userMessage,
-                        ...images.map((img) => ({
-                            inlineData: {
-                                data: img.data || img,
-                                mimeType: img.mimeType || 'image/jpeg'
-                            }
-                        }))
-                    ]
-                    : userMessage;
-
                 const result = await withTimeout(
-                    model.generateContent(content),
+                    model.generateContent({ contents }),
                     GEMINI_TIMEOUT_MS,
                     `Gemini (${currentModel})`
                 );
                 const response = await result.response;
                 const text = response.text();
 
-                return providerResult(
-                    isJson ? parseJsonResponse(text, 'Gemini') : cleanModelText(text),
-                    'gemini',
-                    currentModel
-                );
+                return {
+                    content: isJson ? parseJsonResponse(text, 'Gemini') : cleanModelText(text),
+                    provider: 'gemini',
+                    model: currentModel
+                };
             } catch (error) {
                 const reason = error?.message || String(error);
                 const kind = classifyGeminiError(error);
@@ -378,7 +358,7 @@ const talkToGemini = async (systemPrompt, userMessage, isJson = false, images = 
 
                 if (kind === 'model_unavailable') {
                     modelCooldownUntil.set(currentModel, Date.now() + UNSUPPORTED_MODEL_COOLDOWN_MS);
-                    break; // Skip remaining keys for an unsupported model
+                    break;
                 }
 
                 if (kind === 'invalid_key') {
@@ -407,105 +387,12 @@ const talkToGemini = async (systemPrompt, userMessage, isJson = false, images = 
     throw new Error(`Gemini AI Engine Error: all configured keys/models failed. Last error: ${errors.at(-1) || 'all keys on cooldown'}`);
 };
 
-/**
- * Communicates with local Ollama instance with warm keep_alive and timeout cleanup.
- */
-const talkToLocal = async (systemPrompt, userMessage, isJson = false, images = [], options = {}) => {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), Number(process.env.OLLAMA_TIMEOUT_MS || 90000));
-
-    try {
-        const model = images?.length ? LOCAL_VISION_MODEL : LOCAL_TEXT_MODEL;
-        console.log(`[OLLAMA] Requesting local model ${model}...`);
-
-        const systemInstruction = buildSystemInstruction(systemPrompt, isJson);
-        const imagePayload = (images || []).map((img) => img.data || img);
-        const endpoint = imagePayload.length ? '/api/chat' : '/api/generate';
-        const sharedOptions = {
-            temperature: isJson ? 0.1 : 0.7,
-            top_p: 0.9,
-            num_predict: getMaxOutputTokens(isJson, images, options)
-        };
-
-        const payload = imagePayload.length
-            ? {
-                model,
-                stream: false,
-                think: false,
-                keep_alive: OLLAMA_KEEP_ALIVE,
-                messages: [
-                    { role: 'system', content: systemInstruction },
-                    { role: 'user', content: userMessage, images: imagePayload }
-                ],
-                options: sharedOptions,
-                ...(isJson ? { format: 'json' } : {})
-            }
-            : {
-                model,
-                system: systemInstruction,
-                prompt: String(userMessage ?? ''),
-                stream: false,
-                think: false,
-                keep_alive: OLLAMA_KEEP_ALIVE,
-                options: sharedOptions,
-                ...(isJson ? { format: 'json' } : {})
-            };
-
-        const response = await fetch(`${OLLAMA_BASE_URL}${endpoint}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal: controller.signal
-        });
-
-        if (!response.ok) {
-            throw new Error(`Ollama HTTP Error: ${response.status} ${response.statusText}`);
-        }
-
-        const data = await response.json();
-        const text = data.response || data.message?.content || data.thinking || '';
-
-        return providerResult(isJson ? parseJsonResponse(text, 'Ollama') : cleanModelText(text), 'ollama', model);
-    } catch (error) {
-        console.error('[OLLAMA ERROR DETAIL]:', error.message);
-        throw new Error(`Local AI Engine Error: ${error.message} - Ensure Ollama is running at ${OLLAMA_BASE_URL}`);
-    } finally {
-        clearTimeout(timeoutId);
-    }
+const talkToAI = (systemPrompt, userMessage, isJson = false, modelName = null, options = {}) => {
+    return talkToGemini(systemPrompt, userMessage, isJson, modelName, options);
 };
-
-/**
- * Master Router: Decides whether to use Cloud (Gemini) or Local (Ollama)
- */
-const talkToAI = async (aiMode, systemPrompt, userMessage, isJson = false, images = [], modelName = null, options = {}) => {
-    const mode = normalizeMode(aiMode);
-
-    if (mode === 'local') {
-        return talkToLocal(systemPrompt, userMessage, isJson, images, options);
-    }
-
-    try {
-        return await talkToGemini(systemPrompt, userMessage, isJson, images, modelName, options);
-    } catch (error) {
-        if (!images?.length && CLOUD_FALLBACK_TO_LOCAL) {
-            console.warn(`[AI ROUTER] Cloud failed, falling back to local ${LOCAL_TEXT_MODEL}: ${error.message}`);
-            return talkToLocal(systemPrompt, userMessage, isJson, images, options);
-        }
-        throw error;
-    }
-};
-
-const unwrapContent = async (promise) => {
-    const result = await promise;
-    return result?.content ?? result;
-};
-
-const talkToAIText = (...args) => unwrapContent(talkToAI(...args));
 
 module.exports = {
     talkToAI,
-    talkToAIText,
     talkToGemini,
-    talkToLocal,
     _internal: { classifyGeminiError, getGeminiModels, parseJsonResponse, cleanModelText }
 };

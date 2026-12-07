@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Loader2, Activity, UserCircle, Stethoscope, DollarSign, Briefcase, MapPin, Upload } from 'lucide-react';
+import { Mail, Lock, Loader2, Activity, UserCircle, Stethoscope, IndianRupee, Briefcase, MapPin, Upload } from 'lucide-react';
 import useStore from '../store/useStore';
 
 const Register = () => {
@@ -126,6 +126,9 @@ const Register = () => {
                                 <Stethoscope size={18} />
                                 <span className="text-[10px] font-black uppercase tracking-[0.3em]">Clinical Credentials</span>
                             </div>
+                            <p className="text-xs text-amber-500 font-bold bg-amber-500/10 border border-amber-500/25 rounded-xl px-4 py-3">
+                                Note: New doctor profiles start as unverified listings and can be removed by the server after background checks.
+                            </p>
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
@@ -160,14 +163,14 @@ const Register = () => {
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
-                                    <label className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] ml-1 opacity-70">Fees ($)</label>
+                                    <label className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] ml-1 opacity-70">Fees (₹)</label>
                                     <div className="relative group/input">
-                                        <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
+                                        <IndianRupee className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={14} />
                                         <input
                                             type="number"
                                             required={role === 'doctor'}
                                             className="w-full pl-10 pr-4 py-4 bg-[var(--bg-accent)]/30 border border-[var(--border-color)] rounded-xl focus:ring-2 focus:ring-[var(--accent)]/50 focus:outline-none transition-all text-[var(--text-main)] font-bold text-xs"
-                                            placeholder="150"
+                                            placeholder="500"
                                             value={fees}
                                             onChange={(e) => setFees(e.target.value)}
                                         />

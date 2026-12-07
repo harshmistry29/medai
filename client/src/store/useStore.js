@@ -14,7 +14,6 @@ const safeReadUser = () => {
 const useStore = create((set) => ({
     user: safeReadUser(),
     token: localStorage.getItem('token') || null,
-    aiMode: localStorage.getItem('aiMode') || 'api',
     theme: localStorage.getItem('theme') || 'midnight',
     loading: false,
     error: null,
@@ -77,11 +76,6 @@ const useStore = create((set) => ({
         localStorage.setItem('theme', theme);
         document.documentElement.className = `theme-${theme}`;
         set({ theme });
-    },
-
-    setAiMode: (mode) => {
-        localStorage.setItem('aiMode', mode);
-        set({ aiMode: mode });
     }
 }));
 

@@ -76,10 +76,11 @@ const DoctorPatients = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [aiLoading, setAiLoading] = useState(false);
     const [aiReport, setAiReport] = useState('');
+    const [statusNotice, setStatusNotice] = useState(null);
     const [isLogModalOpen, setIsLogModalOpen] = useState(false);
     const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
-    const { token, aiMode } = useStore();
+    const { token } = useStore();
 
     useEffect(() => {
         if (!token) return;
@@ -202,17 +203,19 @@ const DoctorPatients = () => {
             setHealthProfile(data);
             setIsLogModalOpen(false);
             setFormData(INITIAL_FORM_DATA);
+            setStatusNotice({ type: 'success', text: 'Patient vitals saved.' });
         } catch (error) {
             console.error('Error logging diagnostic telemetry:', error);
-            alert(error.response?.data?.message || 'Failed to save diagnostic metrics.');
+            setStatusNotice({ type: 'error', text: error.response?.data?.message || 'Failed to save diagnostic metrics.' });
         }
     };
 
     const handleAiSynthesis = async () => {
         if (!sortedMetrics.length) {
-            alert('Insufficient medical records to run AI Diagnostic synthesis.');
+            setStatusNotice({ type: 'error', text: 'Log at least one patient vital record before running clinical synthesis.' });
             return;
         }
+        setStatusNotice(null);
 
         try {
             setAiLoading(true);
@@ -241,14 +244,13 @@ Follow these guidelines:
 
             const { data } = await api.post('/ai/chat', {
                 message: messagePrompt,
-                mode: 'researcher',
-                aiMode
+                mode: 'clinical'
             });
 
             setAiReport(data.message);
         } catch (error) {
             console.error('AI synthesis failed:', error);
-            setAiReport('Failed to generate AI synthesis report. Please try again or switch AI mode.');
+            setAiReport(error.response?.data?.message || 'Failed to generate AI synthesis report. Please retry shortly.');
         } finally {
             setAiLoading(false);
         }
@@ -257,6 +259,13 @@ Follow these guidelines:
     return (
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 font-inter transition-colors duration-300">
             <Navbar />
+
+            {statusNotice && (
+                <div className={`fixed bottom-6 left-6 z-[110] px-5 py-3 rounded-2xl border shadow-2xl text-xs font-bold flex items-center gap-3 ${statusNotice.type === 'error' ? 'bg-red-500/95 text-white border-red-400' : 'bg-emerald-500/95 text-white border-emerald-400'}`}>
+                    <span>{statusNotice.text}</span>
+                    <button onClick={() => setStatusNotice(null)} aria-label="Dismiss"><X size={14} /></button>
+                </div>
+            )}
 
             <div className="pt-40 pb-20 px-6 max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
                 {/* Left Sidebar: Patients List */}
