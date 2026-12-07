@@ -99,7 +99,7 @@ const DoctorDashboard = () => {
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 font-inter transition-colors duration-300">
             <Navbar />
 
-            <div className="pt-28 pb-16 px-6 max-w-7xl mx-auto">
+            <div className="pt-40 pb-20 px-6 max-w-7xl mx-auto">
                 <div className="mb-10">
                     <div className="flex items-center gap-3 text-[var(--accent)] font-black text-xs uppercase tracking-[0.4em] mb-4">
                         <Activity size={14} /> Clinical Control Center
@@ -130,7 +130,7 @@ const DoctorDashboard = () => {
                 </div>
 
                 {/* Filters Console */}
-                <div className="bg-[var(--bg-card)] border border-white/5 rounded-[2rem] p-6 mb-8 shadow-xl flex flex-col md:flex-row gap-6 items-stretch md:items-center justify-between">
+                <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[2rem] p-6 mb-8 shadow-2xl flex flex-col md:flex-row gap-6 items-stretch md:items-center justify-between">
                     <div className="relative flex-1">
                         <input
                             type="text"
@@ -181,7 +181,7 @@ const DoctorDashboard = () => {
                     <div className="grid gap-6">
                         {filteredAppointments.length > 0 ? (
                             filteredAppointments.map((app) => (
-                                <div key={app._id} className="group bg-[var(--bg-card)] border border-white/5 rounded-3xl p-7 shadow-xl hover:border-[var(--accent)]/25 transition-colors relative overflow-hidden">
+                                <div key={app._id} className="group bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[2.5rem] p-8 shadow-2xl hover:border-[var(--accent)]/30 transition-all relative overflow-hidden">
 
                                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative z-10">
                                         <div className="flex items-center gap-6">

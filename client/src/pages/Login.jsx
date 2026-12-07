@@ -19,10 +19,10 @@ const Login = () => {
 
     return (
         <div
-            className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] p-6 transition-colors duration-200"
-            style={{ backgroundImage: 'radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%)' }}
+            className="min-h-screen flex items-center justify-center bg-[var(--bg-page)] p-6 relative overflow-hidden transition-colors duration-300"
+            style={{ backgroundImage: 'radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 55%)' }}
         >
-            <div className="w-full max-w-md bg-[var(--bg-card)] border border-[var(--text-muted)]/15 rounded-3xl p-10 shadow-2xl">
+            <div className="w-full max-w-md bg-[var(--bg-card)] border border-[var(--border-color)] rounded-3xl p-10 shadow-2xl">
                 <div className="text-center mb-10">
                     <div className="inline-flex items-center gap-2 mb-6 group">
                         <div className="bg-[var(--accent)] text-[var(--accent-text)] p-2 rounded-lg group-hover:rotate-12 transition-transform">
@@ -48,7 +48,7 @@ const Login = () => {
                             <input
                                 type="email"
                                 required
-                                className="w-full pl-12 pr-4 py-4 bg-[var(--bg-accent)] border border-[var(--text-muted)]/10 rounded-2xl focus:ring-2 focus:ring-[var(--accent)] focus:outline-none transition-colors text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50"
+                                className="w-full pl-12 pr-4 py-4 bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl focus:ring-2 focus:ring-[var(--accent)] focus:outline-none transition-all text-[var(--text-main)] placeholder:text-[var(--text-muted)]/60"
                                 placeholder="name@example.com"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
@@ -63,7 +63,7 @@ const Login = () => {
                             <input
                                 type="password"
                                 required
-                                className="w-full pl-12 pr-4 py-4 bg-[var(--bg-accent)] border border-[var(--text-muted)]/10 rounded-2xl focus:ring-2 focus:ring-[var(--accent)] focus:outline-none transition-colors text-[var(--text-main)] placeholder:text-[var(--text-muted)]/50"
+                                className="w-full pl-12 pr-4 py-4 bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl focus:ring-2 focus:ring-[var(--accent)] focus:outline-none transition-all text-[var(--text-main)] placeholder:text-[var(--text-muted)]/60"
                                 placeholder="••••••••"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
@@ -74,7 +74,7 @@ const Login = () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-[var(--accent)] hover:opacity-90 text-[var(--accent-text)] font-bold py-4 rounded-2xl transition-opacity flex items-center justify-center space-x-2 disabled:bg-[var(--bg-accent)] disabled:text-[var(--text-muted)] shadow-lg shadow-[var(--accent)]/20"
+                        className="w-full bg-[var(--accent)] hover:opacity-90 text-[var(--accent-text)] font-bold py-4 rounded-2xl transition-all flex items-center justify-center space-x-2 disabled:bg-[var(--bg-accent)] disabled:text-[var(--text-muted)] shadow-lg shadow-[var(--accent)]/20"
                     >
                         {loading ? <Loader2 className="animate-spin" size={20} /> : <span>Sign In</span>}
                     </button>

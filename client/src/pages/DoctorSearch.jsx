@@ -116,119 +116,125 @@ const DoctorSearch = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] transition-colors duration-200 selection:bg-[var(--accent)]/30">
+        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] transition-colors duration-300 selection:bg-[var(--accent)]/30">
             <Navbar />
 
-            <div className="pt-28 pb-16 px-6 max-w-7xl mx-auto">
+            <div className="pt-40 pb-20 px-6 max-w-7xl mx-auto">
                 {/* Header Section */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-8 mb-12">
+                <div className="flex flex-col md:flex-row justify-between items-end gap-10 mb-20">
                     <div className="max-w-xl">
-                        <div className="flex items-center gap-2 text-[var(--accent)] font-black text-xs uppercase tracking-[0.25em] mb-3">
-                            <Star size={14} fill="currentColor" /> Verified Specialists
+                        <div className="flex items-center gap-2 text-[var(--accent)] font-black text-xs uppercase tracking-[0.35em] mb-4">
+                            <Star size={14} fill="currentColor" /> Verified Medical Elite
                         </div>
-                        <h1 className="text-5xl md:text-6xl font-black text-[var(--text-main)] leading-none tracking-tighter mb-4 italic">
-                            FIND A <span className="text-[var(--accent)] not-italic">SPECIALIST</span>
+                        <h1 className="text-6xl md:text-7xl font-black text-[var(--text-main)] leading-none tracking-tighter mb-6 italic">
+                            SPECIALIST <br />
+                            <span className="text-[var(--text-muted)] opacity-40 not-italic">SYNCHRONIZATION</span>
                         </h1>
-                        <p className="text-[var(--text-muted)] text-base font-medium border-l-4 border-[var(--accent)] pl-5">
-                            Browse doctors by specialty, name, or location and schedule an appointment.
+                        <p className="text-[var(--text-muted)] text-lg font-medium border-l-4 border-[var(--accent)] pl-8 opacity-85">
+                            Direct low-latency access to verified clinical specialists.
                         </p>
                     </div>
 
-                    <div className="relative w-full md:w-[400px] group">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] w-4 h-4 group-focus-within:text-[var(--accent)] transition-colors" />
+                    <div className="relative w-full md:w-[450px] group">
+                        <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-[var(--text-muted)] w-5 h-5 group-focus-within:text-[var(--accent)] transition-colors" />
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Filter by specialty, name, or location..."
-                            className="w-full bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl py-3.5 pl-11 pr-5 text-[var(--text-main)] font-semibold text-sm placeholder:text-[var(--text-muted)]/70 focus:ring-2 focus:ring-[var(--accent)] outline-none shadow-md"
+                            className="w-full bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[1.5rem] py-5 pl-16 pr-8 text-[var(--text-main)] font-black text-xs uppercase tracking-widest focus:ring-2 focus:ring-[var(--accent)]/50 transition-all outline-none shadow-2xl placeholder:text-[var(--text-muted)]/60"
                         />
                     </div>
                 </div>
 
                 {loading ? (
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
                         {[1, 2, 3].map((i) => (
-                            <div key={i} className="h-[380px] bg-[var(--bg-card)] border border-[var(--border-color)] animate-pulse rounded-3xl" />
+                            <div key={i} className="h-[450px] bg-[var(--bg-accent)]/25 animate-pulse rounded-[3rem] border border-[var(--border-color)]" />
                         ))}
                     </div>
                 ) : fetchError ? (
-                    <div className="p-10 bg-[var(--bg-card)] border border-red-500/30 rounded-3xl text-center max-w-xl mx-auto shadow-xl">
-                        <AlertCircle className="w-10 h-10 text-red-500 mx-auto mb-4" />
-                        <h3 className="text-lg font-black text-[var(--text-main)] mb-2">Backend Connection Issue</h3>
-                        <p className="text-sm text-[var(--text-muted)] mb-6">{fetchError}</p>
+                    <div className="p-12 bg-[var(--bg-card)] border border-red-500/30 rounded-[3rem] text-center max-w-xl mx-auto shadow-2xl">
+                        <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+                        <h3 className="text-xl font-black text-[var(--text-main)] uppercase mb-2">Backend Connection Issue</h3>
+                        <p className="text-sm text-[var(--text-muted)] mb-8">{fetchError}</p>
                         <button
                             onClick={() => loadDoctors({ force: true })}
-                            className="px-6 py-3 bg-[var(--accent)] text-[var(--accent-text)] rounded-xl font-black text-xs uppercase tracking-wider inline-flex items-center gap-2"
+                            className="px-8 py-4 bg-[var(--accent)] text-[var(--accent-text)] rounded-2xl font-black text-xs uppercase tracking-widest inline-flex items-center gap-2 shadow-xl"
                         >
-                            <RefreshCw size={14} /> Retry Loading Doctors
+                            <RefreshCw size={15} /> Retry Loading Doctors
                         </button>
                     </div>
                 ) : filteredDoctors.length === 0 ? (
-                    <div className="text-center py-20 bg-[var(--bg-card)] border border-dashed border-[var(--border-color)] rounded-3xl">
-                        <p className="text-[var(--text-muted)] font-bold text-sm">
+                    <div className="text-center py-24 bg-[var(--bg-card)] border border-dashed border-[var(--border-color)] rounded-[3rem]">
+                        <p className="text-[var(--text-muted)] font-black uppercase tracking-widest text-xs">
                             {searchQuery ? `No specialists match "${searchQuery}".` : 'No doctors registered yet.'}
                         </p>
                     </div>
                 ) : (
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
                         {filteredDoctors.map((doctor) => (
-                            <div key={doctor._id} className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-3xl p-7 h-full flex flex-col justify-between shadow-lg hover:-translate-y-1 transition-transform">
-                                <div>
-                                    <div className="flex justify-between items-start gap-4 mb-6">
-                                        <div className="flex items-center gap-4 min-w-0">
-                                            <div className="relative shrink-0">
-                                                <div className="w-16 h-16 rounded-2xl bg-[var(--bg-accent)] flex items-center justify-center border border-[var(--border-color)]">
-                                                    <User size={28} className="text-[var(--accent)]" />
-                                                </div>
-                                                <div className="absolute -bottom-1.5 -right-1.5 bg-[var(--bg-card)] p-1 rounded-lg border border-[var(--border-color)] text-[var(--accent)]">
-                                                    <Activity size={11} />
-                                                </div>
+                            <div key={doctor._id} className="group p-0.5 rounded-[3.1rem] bg-gradient-to-br from-white/15 to-transparent hover:from-[var(--accent)]/40 transition-all duration-500 shadow-2xl">
+                                <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[3rem] p-8 h-full flex flex-col items-start relative overflow-hidden">
+                                    {/* Availability Badge */}
+                                    <div className="absolute top-8 right-8 flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/25 rounded-full">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                        <span className="text-[0.6rem] font-black text-emerald-500 uppercase tracking-widest">Active</span>
+                                    </div>
+
+                                    <div className="flex items-center gap-5 mb-10 w-full pt-4 pr-20">
+                                        <div className="relative shrink-0">
+                                            <div className="w-20 h-20 rounded-[1.8rem] bg-gradient-to-br from-[var(--accent)]/20 to-indigo-500/10 flex items-center justify-center border-2 border-[var(--accent)]/25 group-hover:scale-110 transition-transform duration-500 shadow-2xl">
+                                                <User size={32} className="text-[var(--accent)]" />
                                             </div>
-                                            <div className="min-w-0">
-                                                <h3 className="text-lg font-black text-[var(--text-main)] tracking-tight flex items-center gap-1.5 truncate">
-                                                    <span className="truncate">{formatDoctorName(doctor.userId?.name)}</span>
-                                                    {doctor.isApproved && <ShieldCheck className="w-4 h-4 shrink-0 text-[var(--accent)]" />}
-                                                </h3>
-                                                <span className="inline-block mt-1 text-[0.65rem] font-black text-[var(--text-main)] uppercase tracking-wider bg-[var(--accent)]/20 px-2.5 py-0.5 rounded-lg border border-[var(--border-color)]">
-                                                    {doctor.specialty}
-                                                </span>
+                                            <div className="absolute -bottom-2 -right-2 bg-[var(--bg-card)] p-1.5 rounded-xl border border-[var(--border-color)] text-[var(--accent)] shadow-xl">
+                                                <Activity size={12} />
                                             </div>
                                         </div>
-
-                                        <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/25 rounded-full text-[0.6rem] font-black text-emerald-500 uppercase">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                            Available
-                                        </span>
-                                    </div>
-
-                                    <div className="space-y-3 mb-7 text-xs font-bold text-[var(--text-muted)]">
-                                        <div className="flex items-center justify-between">
-                                            <span className="flex items-center gap-2"><MapPin className="w-4 h-4 text-[var(--accent)]" /> {doctor.location}</span>
-                                            <span className="text-[0.6rem] uppercase opacity-60">Location</span>
-                                        </div>
-                                        <div className="flex items-center justify-between">
-                                            <span className="flex items-center gap-2"><Clock className="w-4 h-4 text-[var(--accent)]" /> {doctor.experience}+ Years</span>
-                                            <span className="text-[0.6rem] uppercase opacity-60">Experience</span>
-                                        </div>
-                                        <div className="flex items-center justify-between">
-                                            <span className="flex items-center gap-2"><Star className="w-4 h-4 text-yellow-500 fill-yellow-500" /> {doctor.rating || '4.9'}</span>
-                                            <span className="text-[0.6rem] uppercase opacity-60">Rating</span>
+                                        <div className="min-w-0">
+                                            <h3 className="text-xl font-black text-[var(--text-main)] italic tracking-tight mb-1.5 uppercase flex items-center gap-2">
+                                                <span className="truncate">{formatDoctorName(doctor.userId?.name)}</span>
+                                                {doctor.isApproved && <ShieldCheck className="w-5 h-5 shrink-0 text-[var(--accent)]" />}
+                                            </h3>
+                                            <span className="inline-block text-[0.6rem] font-black text-[var(--text-main)] uppercase tracking-[0.2em] bg-[var(--accent)]/15 px-3 py-1 rounded-lg border border-[var(--border-color)]">
+                                                {doctor.specialty}
+                                            </span>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div className="pt-5 border-t border-[var(--border-color)]/40 flex items-center justify-between">
-                                    <div>
-                                        <span className="text-2xl font-black text-[var(--text-main)] tracking-tight">${doctor.fees}</span>
-                                        <span className="text-[var(--text-muted)] text-[0.65rem] font-bold uppercase ml-1">/ visit</span>
+                                    <div className="w-full space-y-4 mb-14 px-2">
+                                        <div className="flex items-center justify-between text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors">
+                                            <div className="flex items-center gap-3 text-[0.65rem] font-black uppercase tracking-widest opacity-80">
+                                                <MapPin className="w-4 h-4 text-[var(--accent)]" /> {doctor.location}
+                                            </div>
+                                            <span className="text-[0.55rem] font-black uppercase tracking-[0.2em] opacity-40 italic">Location</span>
+                                        </div>
+                                        <div className="flex items-center justify-between text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors">
+                                            <div className="flex items-center gap-3 text-[0.65rem] font-black uppercase tracking-widest opacity-80">
+                                                <Clock className="w-4 h-4 text-[var(--accent)]" /> {doctor.experience}+ Yr EXP
+                                            </div>
+                                            <span className="text-[0.55rem] font-black uppercase tracking-[0.2em] opacity-40 italic">Experience</span>
+                                        </div>
+                                        <div className="flex items-center justify-between text-[var(--text-muted)] group-hover:text-[var(--text-main)] transition-colors">
+                                            <div className="flex items-center gap-3 text-[0.65rem] font-black uppercase tracking-widest opacity-80">
+                                                <Star className="w-4 h-4 text-yellow-500 fill-yellow-500" /> {doctor.rating || '4.9'}
+                                            </div>
+                                            <span className="text-[0.55rem] font-black uppercase tracking-[0.2em] opacity-40 italic">Network</span>
+                                        </div>
                                     </div>
-                                    <button
-                                        onClick={() => openBookingModal(doctor)}
-                                        className="px-6 py-3 bg-[var(--accent)] text-[var(--accent-text)] rounded-xl font-black text-xs uppercase tracking-wider hover:opacity-90 transition-opacity shadow-md"
-                                    >
-                                        Book Now
-                                    </button>
+
+                                    <div className="mt-auto w-full pt-8 border-t border-[var(--border-color)]/40 flex items-center justify-between">
+                                        <div>
+                                            <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter">${doctor.fees}</span>
+                                            <span className="text-[var(--text-muted)] text-[0.6rem] font-black uppercase tracking-widest ml-2 opacity-50">/ SYNC</span>
+                                        </div>
+                                        <button
+                                            onClick={() => openBookingModal(doctor)}
+                                            className="px-8 py-4 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black text-[0.6rem] uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl"
+                                        >
+                                            Book Visit
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         ))}
@@ -236,16 +242,16 @@ const DoctorSearch = () => {
                 )}
             </div>
 
-            {/* Clean Single-Step Booking Modal */}
+            {/* Single-Step Scrollable Booking Modal */}
             {selectedDoctor && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-                    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] w-full max-w-lg rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
-                        <div className="flex justify-between items-center mb-5">
-                            <h2 className="text-xl font-black text-[var(--text-main)] uppercase tracking-tight">Book Appointment</h2>
+                    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] w-full max-w-lg rounded-[2.5rem] p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+                        <div className="flex justify-between items-center mb-6">
+                            <h2 className="text-2xl font-black text-[var(--text-main)] italic tracking-tighter uppercase">Book Appointment</h2>
                             <button
                                 type="button"
                                 onClick={closeBookingModal}
-                                className="p-2 hover:bg-[var(--bg-accent)] rounded-xl text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                                className="p-2.5 hover:bg-[var(--bg-accent)] rounded-2xl text-[var(--text-muted)] hover:text-red-500 transition-colors"
                                 aria-label="Close"
                             >
                                 <X className="w-5 h-5" />
@@ -254,41 +260,39 @@ const DoctorSearch = () => {
 
                         {bookingSuccess ? (
                             <div className="text-center py-12">
-                                <div className="w-16 h-16 bg-emerald-500/20 rounded-2xl flex items-center justify-center mx-auto mb-5">
-                                    <CheckCircle className="text-emerald-500 w-9 h-9" />
+                                <div className="w-20 h-20 bg-emerald-500/20 rounded-[1.8rem] flex items-center justify-center mx-auto mb-6">
+                                    <CheckCircle className="text-emerald-500 w-10 h-10" />
                                 </div>
-                                <h3 className="text-2xl font-black text-[var(--text-main)] mb-2">Appointment Confirmed</h3>
-                                <p className="text-[var(--text-muted)] text-sm font-medium">
+                                <h3 className="text-3xl font-black text-[var(--text-main)] mb-2 tracking-tighter uppercase italic">Confirmed</h3>
+                                <p className="text-[var(--text-muted)] font-bold text-sm">
                                     Scheduled with {formatDoctorName(selectedDoctor.userId?.name)} on {bookingDate} at {bookingSlot}.
                                 </p>
                             </div>
                         ) : (
                             <form onSubmit={handleBookAppointment} className="space-y-5">
-                                {/* Doctor Summary Card */}
-                                <div className="flex items-center justify-between gap-4 p-4 bg-[var(--bg-accent)]/60 rounded-2xl border border-[var(--border-color)]">
-                                    <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className="w-12 h-12 shrink-0 rounded-xl bg-[var(--bg-card)] flex items-center justify-center border border-[var(--border-color)]">
+                                <div className="flex items-center justify-between gap-4 p-4 bg-[var(--bg-accent)]/50 rounded-[1.8rem] border border-[var(--border-color)]">
+                                    <div className="flex items-center gap-4 min-w-0">
+                                        <div className="w-14 h-14 shrink-0 rounded-2xl bg-[var(--bg-card)] flex items-center justify-center border border-[var(--border-color)] shadow-md">
                                             <User size={22} className="text-[var(--accent)]" />
                                         </div>
                                         <div className="min-w-0">
-                                            <div className="font-black text-[var(--text-main)] text-base truncate">
+                                            <div className="font-black text-[var(--text-main)] text-base uppercase tracking-tight italic truncate">
                                                 {formatDoctorName(selectedDoctor.userId?.name)}
                                             </div>
-                                            <div className="text-[0.65rem] font-bold text-[var(--text-muted)] uppercase tracking-wider">
+                                            <div className="text-[0.65rem] font-black text-[var(--accent)] uppercase tracking-[0.25em] mt-0.5">
                                                 {selectedDoctor.specialty}
                                             </div>
                                         </div>
                                     </div>
                                     <div className="text-right shrink-0">
-                                        <div className="text-lg font-black text-[var(--text-main)]">${selectedDoctor.fees}</div>
-                                        <div className="text-[0.6rem] font-bold text-[var(--text-muted)] uppercase">Consultation</div>
+                                        <div className="text-xl font-black text-[var(--text-main)]">${selectedDoctor.fees}</div>
+                                        <div className="text-[0.55rem] font-bold text-[var(--text-muted)] uppercase">Fee</div>
                                     </div>
                                 </div>
 
-                                {/* Date & Urgency */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
-                                        <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+                                        <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
                                             Appointment Date
                                         </label>
                                         <div className="relative">
@@ -299,20 +303,20 @@ const DoctorSearch = () => {
                                                 min={todayIso}
                                                 value={bookingDate}
                                                 onChange={(e) => setBookingDate(e.target.value)}
-                                                className="w-full bg-[var(--bg-accent)]/40 border border-[var(--border-color)] rounded-xl pl-10 pr-3.5 py-2.5 text-[var(--text-main)] font-bold text-xs focus:ring-2 focus:ring-[var(--accent)] outline-none"
+                                                className="w-full bg-[var(--bg-accent)]/40 border border-[var(--border-color)] rounded-2xl pl-10 pr-4 py-3 text-[var(--text-main)] font-bold text-xs focus:ring-2 focus:ring-[var(--accent)] outline-none"
                                             />
                                         </div>
                                     </div>
 
                                     <div>
-                                        <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
-                                            Urgency Level
+                                        <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
+                                            Urgency
                                         </label>
                                         <button
                                             type="button"
                                             onClick={() => setIsUrgent(!isUrgent)}
-                                            className={`w-full py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 border text-xs font-black uppercase tracking-wider transition-colors ${isUrgent
-                                                ? 'bg-red-500/15 border-red-500 text-red-500'
+                                            className={`w-full py-3 px-4 rounded-2xl flex items-center justify-center gap-2 border text-xs font-black uppercase tracking-widest transition-all ${isUrgent
+                                                ? 'bg-red-500/20 border-red-500 text-red-500'
                                                 : 'bg-[var(--bg-accent)]/40 border-[var(--border-color)] text-[var(--text-main)]'
                                                 }`}
                                         >
@@ -322,17 +326,16 @@ const DoctorSearch = () => {
                                     </div>
                                 </div>
 
-                                {/* Consultation Type */}
                                 <div>
-                                    <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+                                    <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
                                         Consultation Type
                                     </label>
                                     <div className="grid grid-cols-2 gap-3">
                                         <button
                                             type="button"
                                             onClick={() => setConsultationType('video')}
-                                            className={`py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 border text-xs font-black uppercase tracking-wider transition-colors ${consultationType === 'video'
-                                                ? 'bg-[var(--accent)] border-[var(--border-color)] text-[var(--accent-text)] shadow-sm'
+                                            className={`py-3 px-4 rounded-2xl flex items-center justify-center gap-2 border text-xs font-black uppercase tracking-widest transition-all ${consultationType === 'video'
+                                                ? 'bg-[var(--accent)] border-[var(--border-color)] text-[var(--accent-text)] shadow-lg'
                                                 : 'bg-[var(--bg-accent)]/40 border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                                                 }`}
                                         >
@@ -341,8 +344,8 @@ const DoctorSearch = () => {
                                         <button
                                             type="button"
                                             onClick={() => setConsultationType('in-person')}
-                                            className={`py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 border text-xs font-black uppercase tracking-wider transition-colors ${consultationType === 'in-person'
-                                                ? 'bg-[var(--accent)] border-[var(--border-color)] text-[var(--accent-text)] shadow-sm'
+                                            className={`py-3 px-4 rounded-2xl flex items-center justify-center gap-2 border text-xs font-black uppercase tracking-widest transition-all ${consultationType === 'in-person'
+                                                ? 'bg-[var(--accent)] border-[var(--border-color)] text-[var(--accent-text)] shadow-lg'
                                                 : 'bg-[var(--bg-accent)]/40 border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                                                 }`}
                                         >
@@ -351,9 +354,8 @@ const DoctorSearch = () => {
                                     </div>
                                 </div>
 
-                                {/* Time Slots */}
                                 <div>
-                                    <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+                                    <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
                                         Select Time Slot
                                     </label>
                                     <div className="grid grid-cols-3 gap-2.5">
@@ -362,9 +364,9 @@ const DoctorSearch = () => {
                                                 type="button"
                                                 key={slot}
                                                 onClick={() => setBookingSlot(slot)}
-                                                className={`py-2.5 rounded-xl text-xs font-bold border transition-colors ${bookingSlot === slot
-                                                    ? 'bg-[var(--accent)] border-[var(--border-color)] text-[var(--accent-text)] shadow-sm'
-                                                    : 'bg-[var(--bg-accent)]/40 border-[var(--border-color)] text-[var(--text-main)] hover:border-[var(--accent)]'
+                                                className={`py-2.5 rounded-xl text-[0.65rem] font-black uppercase tracking-wider border transition-all ${bookingSlot === slot
+                                                    ? 'bg-[var(--accent)] border-[var(--border-color)] text-[var(--accent-text)] shadow-md'
+                                                    : 'bg-[var(--bg-accent)]/30 border-[var(--border-color)] text-[var(--text-main)] hover:border-[var(--accent)]'
                                                     }`}
                                             >
                                                 {slot}
@@ -373,17 +375,16 @@ const DoctorSearch = () => {
                                     </div>
                                 </div>
 
-                                {/* Notes */}
                                 <div>
-                                    <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-wider mb-1.5">
+                                    <label className="block text-[0.65rem] font-black text-[var(--text-muted)] uppercase tracking-[0.2em] mb-2">
                                         Symptoms or Notes (Optional)
                                     </label>
                                     <textarea
                                         rows={3}
                                         value={patientNotes}
                                         onChange={(e) => setPatientNotes(e.target.value)}
-                                        placeholder="Describe symptoms, medical history, or questions for the doctor..."
-                                        className="w-full bg-[var(--bg-accent)]/40 border border-[var(--border-color)] rounded-xl px-4 py-3 text-[var(--text-main)] font-medium text-sm focus:ring-2 focus:ring-[var(--accent)] outline-none resize-none placeholder:text-[var(--text-muted)]/70"
+                                        placeholder="Enter primary symptoms, medical history, or concerns for the doctor..."
+                                        className="w-full bg-[var(--bg-accent)]/40 border border-[var(--border-color)] rounded-2xl px-4 py-3 text-[var(--text-main)] font-medium text-sm focus:ring-2 focus:ring-[var(--accent)] outline-none resize-none placeholder:text-[var(--text-muted)]/70"
                                     />
                                 </div>
 
@@ -396,12 +397,12 @@ const DoctorSearch = () => {
                                 <button
                                     type="submit"
                                     disabled={!bookingDate || !bookingSlot || bookingLoading}
-                                    className="w-full py-3.5 bg-[var(--accent)] text-[var(--accent-text)] rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:opacity-90 transition-opacity shadow-lg flex items-center justify-center gap-2 disabled:opacity-40"
+                                    className="w-full py-4 bg-[var(--accent)] text-[var(--accent-text)] rounded-2xl font-black text-xs uppercase tracking-[0.25em] hover:opacity-90 transition-all shadow-xl flex items-center justify-center gap-3 disabled:opacity-40"
                                 >
                                     {bookingLoading ? (
                                         <>
                                             <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                                            Booking...
+                                            Confirming...
                                         </>
                                     ) : (
                                         <>Confirm Booking (${selectedDoctor.fees})</>

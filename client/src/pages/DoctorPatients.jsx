@@ -258,7 +258,7 @@ Follow these guidelines:
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 font-inter transition-colors duration-300">
             <Navbar />
 
-            <div className="pt-28 pb-16 px-6 max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
+            <div className="pt-40 pb-20 px-6 max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
                 {/* Left Sidebar: Patients List */}
                 <div className="w-full lg:w-80 shrink-0 flex flex-col gap-6">
                     <div className="bg-[var(--bg-card)] border border-white/5 rounded-[2rem] p-6 shadow-xl">
