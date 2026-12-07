@@ -32,7 +32,7 @@ const ThemeSwitcher = () => {
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="p-3 bg-[var(--bg-accent)] hover:bg-[var(--accent)]/15 rounded-2xl text-[var(--text-muted)] hover:text-[var(--accent)] transition-all flex items-center gap-2 group border border-[var(--border-color)]"
+                className="p-3 bg-[var(--bg-accent)] hover:bg-[var(--accent)]/10 rounded-2xl text-[var(--text-muted)] hover:text-[var(--accent)] transition-all flex items-center gap-2 group border border-[var(--text-muted)]/10"
                 title="Change Theme"
                 aria-label="Change Theme"
             >
@@ -40,12 +40,12 @@ const ThemeSwitcher = () => {
             </button>
 
             {isOpen && (
-                <div className="absolute right-0 mt-4 w-72 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.3)] p-5 z-[100]">
-                    <div className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mb-5 px-3 opacity-70 flex items-center gap-2">
-                        <div className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />
+                <div className="absolute right-0 mt-6 w-72 bg-[var(--bg-card)] border border-[var(--text-muted)]/20 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.3)] p-5 z-[100] backdrop-blur-3xl">
+                    <div className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-[0.3em] mb-6 px-3 opacity-60 flex items-center gap-2">
+                        <div className="w-1 h-1 rounded-full bg-[var(--accent)]" />
                         Select Environment
                     </div>
-                    <div className="grid gap-2.5">
+                    <div className="grid gap-3">
                         {themes.map((t) => (
                             <button
                                 key={t.id}
@@ -53,8 +53,8 @@ const ThemeSwitcher = () => {
                                     setTheme(t.id);
                                     setIsOpen(false);
                                 }}
-                                className={`w-full flex items-center justify-between p-3.5 rounded-3xl transition-all ${theme === t.id
-                                    ? 'bg-[var(--accent)]/15 border border-[var(--border-color)]'
+                                className={`w-full flex items-center justify-between p-4 rounded-3xl transition-all ${theme === t.id
+                                    ? 'bg-[var(--accent)]/10 border border-[var(--accent)]/30'
                                     : 'hover:bg-[var(--bg-accent)] border border-transparent'
                                     }`}
                             >
@@ -64,11 +64,11 @@ const ThemeSwitcher = () => {
                                             <div key={i} className="w-5 h-5 rounded-full border-2 border-[var(--bg-card)] shadow-sm" style={{ backgroundColor: c }} />
                                         ))}
                                     </div>
-                                    <span className={`text-sm font-black tracking-tight ${theme === t.id ? 'text-[var(--text-main)]' : 'text-[var(--text-main)] opacity-75'}`}>
+                                    <span className={`text-sm font-black tracking-tight ${theme === t.id ? 'text-[var(--text-main)]' : 'text-[var(--text-main)] opacity-70'}`}>
                                         {t.name}
                                     </span>
                                 </div>
-                                {theme === t.id && <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent)] border border-[var(--border-color)]" />}
+                                {theme === t.id && <div className="w-2 h-2 rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--accent)]" />}
                             </button>
                         ))}
                     </div>

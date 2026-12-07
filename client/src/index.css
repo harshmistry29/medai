@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
@@ -119,12 +119,7 @@ body {
   background-size: 22px 22px;
 }
 
-.theme-noir nav {
-  border: 2px solid #111827 !important;
-  box-shadow: 5px 5px 0px #111827 !important;
-  border-radius: 12px !important;
-  background-color: #ffffff !important;
-}
+/* Keep Brutalist Paper card/form/button styling without altering the navbar */
 
 .theme-noir .bg-\[var\(--bg-card\)\],
 .theme-noir .bg-\[var\(--bg-card\)\]\/95 {
@@ -157,10 +152,6 @@ body {
 
 /* Simplistic Black & Yellow clean sharp borders */
 .theme-midnight .bg-\[var\(--bg-card\)\] {
-  border-color: #27272a;
-}
-
-.theme-midnight nav {
   border-color: #27272a;
 }
 

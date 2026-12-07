@@ -31,7 +31,7 @@ const Navbar = () => {
     const profilePath = user?.role === 'doctor' ? '/doctor-dashboard' : '/dashboard';
 
     return (
-        <nav className="fixed top-6 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl z-50 bg-[var(--bg-card)]/90 backdrop-blur-md border border-[var(--border-color)] rounded-[2rem] px-8 py-5 shadow-2xl transition-all duration-300 hover:border-[var(--accent)]/30 group">
+        <nav className="fixed top-6 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl z-50 bg-[var(--bg-card)]/70 backdrop-blur-2xl border border-white/5 rounded-[2rem] px-8 py-5 shadow-2xl transition-all duration-500 hover:border-[var(--accent)]/20 group">
             <div className="flex justify-between items-center">
                 <Link to="/" className="flex items-center gap-3">
                     <div className="bg-[var(--accent)] text-[var(--accent-text)] p-2.5 rounded-xl group-hover:scale-110 group-hover:rotate-12 transition-all shadow-lg shadow-[var(--accent)]/20">
@@ -58,7 +58,7 @@ const Navbar = () => {
                     })}
                 </div>
 
-                <div className="flex items-center gap-4 md:gap-6">
+                <div className="flex items-center gap-6">
                     <div className="hidden sm:flex items-center gap-3">
                         <ThemeSwitcher />
                         {user && (
@@ -72,7 +72,7 @@ const Navbar = () => {
                         )}
                     </div>
                     {user ? (
-                        <div className="flex items-center gap-3 md:gap-4">
+                        <div className="flex items-center gap-4">
                             <Link
                                 to={profilePath}
                                 className="group/profile relative p-1 bg-gradient-to-br from-[var(--accent)] to-indigo-500 rounded-2xl hover:scale-105 transition-all shadow-lg active:scale-95"
@@ -91,7 +91,7 @@ const Navbar = () => {
                             </Link>
                             <button
                                 onClick={handleLogout}
-                                className="p-3 bg-[var(--bg-accent)]/50 hover:bg-red-500/10 rounded-2xl text-[var(--text-muted)] hover:text-red-500 transition-all border border-[var(--border-color)] hover:border-red-500/30"
+                                className="p-3 bg-[var(--bg-accent)]/50 hover:bg-red-500/10 rounded-2xl text-[var(--text-muted)] hover:text-red-500 transition-all border border-[var(--text-muted)]/5 hover:border-red-500/20"
                                 title="Log Out"
                                 aria-label="Log Out"
                             >
