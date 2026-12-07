@@ -1,190 +1,200 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import axios from 'axios';
+import api, { cachedGet, invalidateApiCache } from '../utils/api';
 import {
-    Calendar, Clock, User, FileText, CheckCircle,
-    XCircle, Video, TrendingUp, Users, DollarSign, Activity, Plus, Heart, Droplets, Thermometer, Zap
+    Calendar, Clock, User, CheckCircle,
+    Video, TrendingUp, Users, DollarSign, Activity, Plus, Heart, Droplets, Zap, Stethoscope, Dumbbell
 } from 'lucide-react';
 import {
-    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-    LineChart, Line
+    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import useStore from '../store/useStore';
 
 const Dashboard = () => {
     const { user, token } = useStore();
+    const navigate = useNavigate();
     const [appointments, setAppointments] = useState([]);
     const [loading, setLoading] = useState(true);
     const [healthProfile, setHealthProfile] = useState(null);
-    const [healthLoading, setHealthLoading] = useState(true);
     const [showHealthModal, setShowHealthModal] = useState(false);
 
     useEffect(() => {
+        if (!token) return;
+        const controller = new AbortController();
+
         const fetchData = async () => {
             try {
-                const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-                const headers = { Authorization: `Bearer ${token}` };
-
                 const [apptRes, healthRes] = await Promise.all([
-                    axios.get(`${API_URL}/appointments`, { headers }),
-                    user?.role === 'patient' ? axios.get(`${API_URL}/health`, { headers }) : Promise.resolve({ data: null })
+                    cachedGet('/appointments', { ttlMs: 30000, signal: controller.signal }),
+                    user?.role === 'patient'
+                        ? cachedGet('/health', { ttlMs: 30000, signal: controller.signal })
+                        : Promise.resolve({ data: null })
                 ]);
 
                 setAppointments(apptRes.data);
                 if (healthRes.data) setHealthProfile(healthRes.data);
             } catch (error) {
-                console.error('Error fetching dashboard data:', error);
+                if (error.name !== 'AbortError' && error.name !== 'CanceledError') {
+                    console.error('Error fetching dashboard data:', error);
+                }
             } finally {
-                setLoading(false);
-                setHealthLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             }
         };
-        if (token) fetchData();
-    }, [token, user]);
+
+        fetchData();
+        return () => controller.abort();
+    }, [token, user?.role]);
 
     const handleUpdateStatus = async (id, status) => {
         try {
-            const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-            await axios.put(`${API_URL}/appointments/${id}/status`,
-                { status },
-                { headers: { Authorization: `Bearer ${token}` } }
-            );
-            setAppointments(appointments.map(app => app._id === id ? { ...app, status } : app));
+            await api.put(`/appointments/${id}/status`, { status });
+            invalidateApiCache('/appointments');
+            setAppointments((prev) => prev.map((app) => (app._id === id ? { ...app, status } : app)));
         } catch (error) {
-            alert('Status update failed');
+            alert(error.response?.data?.message || 'Status update failed');
         }
     };
 
-    const latestMetrics = healthProfile?.metrics?.[healthProfile.metrics.length - 1] || {};
+    const latestMetrics = useMemo(() => {
+        const metrics = healthProfile?.metrics;
+        if (!metrics?.length) return {};
+        return metrics[metrics.length - 1] || {};
+    }, [healthProfile]);
 
-    const stats = user?.role === 'doctor' ? [
-        { label: 'Total Patients', value: '120+', icon: <Users className="text-blue-400" />, bg: 'bg-blue-400/10' },
-        { label: 'Appointments', value: appointments.length, icon: <Calendar className="text-purple-400" />, bg: 'bg-purple-400/10' },
-        { label: 'Total Earnings', value: '$4,200', icon: <DollarSign className="text-emerald-400" />, bg: 'bg-emerald-400/10' },
-        { label: 'Rating', value: '4.9', icon: <TrendingUp className="text-orange-400" />, bg: 'bg-orange-400/10' }
-    ] : [
-        { label: 'Blood Pressure', value: latestMetrics.bloodPressure ? `${latestMetrics.bloodPressure.systolic}/${latestMetrics.bloodPressure.diastolic}` : '---', icon: <Activity className="text-rose-400" />, bg: 'bg-rose-400/10' },
-        { label: 'Blood Sugar', value: latestMetrics.bloodSugar ? `${latestMetrics.bloodSugar} mg/dL` : '---', icon: <Droplets className="text-amber-400" />, bg: 'bg-amber-400/10' },
-        { label: 'Heart Rate', value: latestMetrics.heartRate ? `${latestMetrics.heartRate} bpm` : '---', icon: <Heart className="text-rose-500" />, bg: 'bg-rose-500/10' },
-        { label: 'Testosterone', value: latestMetrics.testosterone ? `${latestMetrics.testosterone} ng/dL` : '---', icon: <Zap className="text-purple-400" />, bg: 'bg-purple-400/10' }
-    ];
+    const chartData = useMemo(() => {
+        return healthProfile?.metrics ? healthProfile.metrics.slice(-10) : [];
+    }, [healthProfile]);
+
+    const stats = useMemo(() => {
+        return user?.role === 'doctor' ? [
+            { label: 'Total Patients', value: '120+', icon: <Users className="text-blue-400" />, bg: 'bg-blue-400/10' },
+            { label: 'Appointments', value: appointments.length, icon: <Calendar className="text-purple-400" />, bg: 'bg-purple-400/10' },
+            { label: 'Total Earnings', value: '$4,200', icon: <DollarSign className="text-emerald-400" />, bg: 'bg-emerald-400/10' },
+            { label: 'Rating', value: '4.9', icon: <TrendingUp className="text-orange-400" />, bg: 'bg-orange-400/10' }
+        ] : [
+            { label: 'Blood Pressure', value: latestMetrics.bloodPressure?.systolic ? `${latestMetrics.bloodPressure.systolic}/${latestMetrics.bloodPressure.diastolic}` : '---', icon: <Activity className="text-rose-400" />, bg: 'bg-rose-400/10' },
+            { label: 'Blood Sugar', value: latestMetrics.bloodSugar ? `${latestMetrics.bloodSugar} mg/dL` : '---', icon: <Droplets className="text-amber-400" />, bg: 'bg-amber-400/10' },
+            { label: 'Heart Rate', value: latestMetrics.heartRate ? `${latestMetrics.heartRate} bpm` : '---', icon: <Heart className="text-rose-500" />, bg: 'bg-rose-500/10' },
+            { label: 'Testosterone', value: latestMetrics.testosterone ? `${latestMetrics.testosterone} ng/dL` : '---', icon: <Zap className="text-purple-400" />, bg: 'bg-purple-400/10' }
+        ];
+    }, [user?.role, appointments.length, latestMetrics]);
 
     return (
-        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 transition-colors duration-300">
+        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 transition-colors duration-200">
             <Navbar />
 
-            <main className="pt-48 pb-20 px-4 md:px-8 max-w-[1400px] mx-auto">
+            <main className="pt-28 pb-16 px-4 md:px-8 max-w-[1400px] mx-auto">
                 {/* Header Section */}
-                <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
+                <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
                     <div>
-                        <div className="flex items-center gap-2 text-[var(--accent)] font-bold text-sm uppercase tracking-tighter mb-2">
-                            <span className="w-8 h-[2px] bg-[var(--accent)]"></span>
-                            Command Center
+                        <div className="flex items-center gap-2 text-[var(--accent)] font-bold text-xs uppercase tracking-widest mb-2">
+                            <span className="w-6 h-[2px] bg-[var(--accent)]"></span>
+                            Health Dashboard
                         </div>
                         <h1 className="text-4xl md:text-5xl font-black tracking-tight text-[var(--text-main)]">
                             Welcome, {user?.name?.split(' ')[0]}
                         </h1>
-                        <p className="text-[var(--text-muted)] mt-2 text-lg">
-                            System status: <span className="text-emerald-500 font-bold">Optimal</span> • Last sync: Just now
-                        </p>
                     </div>
 
-                    <div className="flex gap-3">
-                        <div className="flex -space-x-3">
-                            {[1, 2, 3].map(i => (
-                                <div key={i} className="w-10 h-10 rounded-full border-2 border-[var(--bg-page)] bg-gradient-to-br from-[var(--accent)]/20 to-indigo-500/10 flex items-center justify-center">
-                                    <User size={16} className="text-[var(--accent)]" />
-                                </div>
-                            ))}
-                        </div>
-                        <div className="pl-4 border-l border-[var(--text-muted)]/20">
-                            <div className="text-xs font-bold text-[var(--text-muted)] uppercase">Active Care Team</div>
-                            <div className="text-sm font-black text-[var(--text-main)]">3 Specialists Online</div>
-                        </div>
+                    <div className="flex flex-wrap gap-3">
+                        <button
+                            onClick={() => navigate('/ai-check')}
+                            className="px-5 py-3 bg-[var(--bg-card)] border border-[var(--text-muted)]/15 rounded-2xl text-xs font-black uppercase tracking-wider hover:border-[var(--accent)] transition-colors flex items-center gap-2"
+                        >
+                            <Stethoscope size={15} className="text-[var(--accent)]" /> Symptom Check
+                        </button>
+                        <button
+                            onClick={() => navigate('/doctors')}
+                            className="px-5 py-3 bg-[var(--accent)] text-[var(--accent-text)] rounded-2xl text-xs font-black uppercase tracking-wider hover:opacity-90 transition-opacity flex items-center gap-2 shadow-lg shadow-[var(--accent)]/20"
+                        >
+                            <Plus size={15} /> Book Doctor
+                        </button>
                     </div>
                 </header>
 
-                {/* Optimized Bento Grid */}
+                {/* Bento Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {/* Appointments */}
+                    <article className="lg:col-span-2 lg:row-span-2 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2rem] p-7 shadow-xl flex flex-col min-h-[440px]">
+                        <div className="flex justify-between items-center mb-6">
+                            <h2 className="text-xl font-black flex items-center gap-3">
+                                <div className="p-2 bg-[var(--accent)]/10 rounded-xl text-[var(--accent)]">
+                                    <Calendar className="w-5 h-5" />
+                                </div>
+                                Consultations
+                            </h2>
+                            <button
+                                onClick={() => navigate('/doctors')}
+                                className="px-4 py-2 bg-[var(--bg-accent)]/50 hover:bg-[var(--accent)] hover:text-[var(--accent-text)] rounded-xl text-[0.65rem] font-black uppercase tracking-widest transition-colors"
+                            >
+                                Schedule New
+                            </button>
+                        </div>
 
-                    {/* Primary Focus: Appointments (Large) */}
-                    <article className="lg:col-span-2 lg:row-span-2 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 shadow-2xl relative overflow-hidden group min-h-[500px]">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--accent)]/5 rounded-full -mr-32 -mt-32 blur-3xl group-hover:bg-[var(--accent)]/10 transition-colors"></div>
-
-                        <div className="relative z-10 h-full flex flex-col">
-                            <div className="flex justify-between items-center mb-8">
-                                <h2 className="text-2xl font-black flex items-center gap-3">
-                                    <div className="p-2 bg-[var(--accent)]/10 rounded-xl text-[var(--accent)]">
-                                        <Calendar className="w-6 h-6" />
+                        <div className="flex-1 space-y-3 overflow-y-auto custom-scrollbar pr-1">
+                            {loading ? (
+                                [1, 2, 3].map((i) => <div key={i} className="h-20 bg-[var(--bg-accent)]/25 animate-pulse rounded-2xl" />)
+                            ) : appointments.length === 0 ? (
+                                <div className="h-full flex flex-col items-center justify-center text-center py-10">
+                                    <div className="w-16 h-16 bg-[var(--bg-accent)]/30 rounded-2xl flex items-center justify-center mb-4">
+                                        <Calendar className="w-8 h-8 text-[var(--text-muted)]" />
                                     </div>
-                                    Consultations
-                                </h2>
-                                <button className="px-5 py-2.5 bg-[var(--bg-accent)]/40 hover:bg-[var(--accent)] hover:text-white rounded-xl text-[0.65rem] font-black uppercase tracking-widest transition-all">
-                                    Full Schedule
-                                </button>
-                            </div>
-
-                            <div className="flex-1 space-y-4 overflow-y-auto custom-scrollbar pr-2">
-                                {loading ? (
-                                    [1, 2, 3].map(i => <div key={i} className="h-24 bg-[var(--bg-accent)]/20 animate-pulse rounded-3xl" />)
-                                ) : appointments.length === 0 ? (
-                                    <div className="h-full flex flex-col items-center justify-center text-center pb-12">
-                                        <div className="w-24 h-24 bg-[var(--bg-accent)]/30 rounded-[2rem] flex items-center justify-center mb-6">
-                                            <Calendar className="w-10 h-10 text-[var(--text-muted)]" />
-                                        </div>
-                                        <p className="text-[var(--text-muted)] font-bold text-lg">No sessions today.</p>
-                                    </div>
-                                ) : (
-                                    appointments.map((app) => (
-                                        <div key={app._id} className="p-6 bg-[var(--bg-accent)]/20 border border-[var(--text-muted)]/5 rounded-[2rem] hover:border-[var(--accent)]/30 transition-all flex items-center justify-between group/item">
-                                            <div className="flex items-center gap-5">
-                                                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[var(--accent)]/10 to-indigo-500/5 flex items-center justify-center border border-[var(--text-muted)]/10 shadow-sm relative group-hover/item:scale-105 transition-transform">
-                                                    <User size={24} className="text-[var(--accent)]" />
-                                                </div>
-                                                <div>
-                                                    <h4 className="font-black text-lg text-[var(--text-main)]">
-                                                        {user?.role === 'patient' ? (app.doctorId?.userId?.name?.toLowerCase().startsWith('dr.') ? app.doctorId?.userId?.name : `Dr. ${app.doctorId?.userId?.name}`) : app.patientId?.name}
-                                                    </h4>
-                                                    <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] mt-1.5 font-black uppercase tracking-widest opacity-70">
-                                                        <span className="flex items-center gap-1.5"><Clock className="w-4 h-4 text-[var(--accent)]" /> {app.slot}</span>
-                                                        <span className="w-1.5 h-1.5 bg-[var(--text-muted)]/20 rounded-full"></span>
-                                                        <span>{new Date(app.date).toLocaleDateString()}</span>
-                                                    </div>
+                                    <p className="text-[var(--text-muted)] font-bold">No consultations scheduled.</p>
+                                </div>
+                            ) : (
+                                appointments.map((app) => (
+                                    <div key={app._id} className="p-5 bg-[var(--bg-accent)]/25 border border-[var(--text-muted)]/10 rounded-2xl hover:border-[var(--accent)]/30 transition-colors flex items-center justify-between">
+                                        <div className="flex items-center gap-4">
+                                            <div className="w-12 h-12 rounded-xl bg-[var(--accent)]/10 flex items-center justify-center border border-[var(--text-muted)]/10">
+                                                <User size={20} className="text-[var(--accent)]" />
+                                            </div>
+                                            <div>
+                                                <h4 className="font-bold text-base text-[var(--text-main)]">
+                                                    {user?.role === 'patient' ? (app.doctorId?.userId?.name?.toLowerCase().startsWith('dr.') ? app.doctorId?.userId?.name : `Dr. ${app.doctorId?.userId?.name}`) : app.patientId?.name}
+                                                </h4>
+                                                <div className="flex items-center gap-3 text-xs text-[var(--text-muted)] mt-1 font-bold uppercase tracking-wider">
+                                                    <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-[var(--accent)]" /> {app.slot}</span>
+                                                    <span>•</span>
+                                                    <span>{new Date(app.date).toLocaleDateString()}</span>
                                                 </div>
                                             </div>
-                                            <div className="flex gap-3">
-                                                {app.status === 'scheduled' && (
-                                                    <a href={app.meetingLink} target="_blank" rel="noreferrer" className="p-4 bg-[var(--accent)] text-white rounded-2xl shadow-xl shadow-[var(--accent)]/30 hover:scale-110 active:scale-95 transition-all">
-                                                        <Video className="w-5 h-5" />
-                                                    </a>
-                                                )}
-                                                {user?.role === 'doctor' && app.status === 'scheduled' && (
-                                                    <button onClick={() => handleUpdateStatus(app._id, 'completed')} className="p-4 bg-emerald-500 text-white rounded-2xl shadow-xl shadow-emerald-500/30 hover:scale-110 transition-all">
-                                                        <CheckCircle className="w-5 h-5" />
-                                                    </button>
-                                                )}
-                                            </div>
                                         </div>
-                                    ))
-                                )}
-                            </div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-[var(--bg-card)] text-[var(--text-muted)]">
+                                                {app.status}
+                                            </span>
+                                            {app.status === 'scheduled' && app.meetingLink && (
+                                                <a href={app.meetingLink} target="_blank" rel="noreferrer" className="p-3 bg-[var(--accent)] text-[var(--accent-text)] rounded-xl shadow-md hover:opacity-90 transition-opacity">
+                                                    <Video className="w-4 h-4" />
+                                                </a>
+                                            )}
+                                            {user?.role === 'doctor' && app.status === 'scheduled' && (
+                                                <button onClick={() => handleUpdateStatus(app._id, 'completed')} className="p-3 bg-emerald-500 text-white rounded-xl shadow-md hover:opacity-90 transition-opacity">
+                                                    <CheckCircle className="w-4 h-4" />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </article>
 
-                    {/* Stats Blocks (2x2 on LG) */}
-                    <div className="lg:col-span-2 grid grid-cols-2 gap-6">
+                    {/* Vital Stat Cards */}
+                    <div className="lg:col-span-2 grid grid-cols-2 gap-5">
                         {stats.map((stat, i) => (
-                            <div key={i} className="bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 shadow-xl flex flex-col justify-between hover:translate-y-[-6px] transition-all group relative overflow-hidden">
-                                <div className="absolute bottom-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                                    {React.cloneElement(stat.icon, { size: 80 })}
-                                </div>
-                                <div className="flex justify-between items-start relative z-10">
-                                    <div className={`p-4 rounded-2xl ${stat.bg} text-[var(--accent)] shadow-inner`}>{stat.icon}</div>
+                            <div key={i} className="bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2rem] p-6 shadow-lg flex flex-col justify-between hover:-translate-y-1 transition-transform">
+                                <div className="flex justify-between items-start">
+                                    <div className={`p-3 rounded-xl ${stat.bg}`}>{stat.icon}</div>
                                     <TrendingUp size={16} className="text-emerald-500 opacity-60" />
                                 </div>
-                                <div className="mt-8 relative z-10">
-                                    <div className="text-4xl font-black text-[var(--text-main)] mb-1 tracking-tighter leading-none">{stat.value}</div>
-                                    <div className="text-[0.6rem] text-[var(--text-muted)] font-black uppercase tracking-[0.2em] opacity-60">
+                                <div className="mt-6">
+                                    <div className="text-3xl font-black text-[var(--text-main)] mb-1 tracking-tight leading-none">{stat.value}</div>
+                                    <div className="text-[0.65rem] text-[var(--text-muted)] font-black uppercase tracking-widest opacity-70">
                                         {stat.label}
                                     </div>
                                 </div>
@@ -192,39 +202,30 @@ const Dashboard = () => {
                         ))}
                     </div>
 
-                    {/* Secondary Row */}
-
-                    {/* Vitality Analytics (Wide) */}
-                    <article className="lg:col-span-3 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden group">
-                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
+                    {/* Health Analytics */}
+                    <article className="lg:col-span-3 bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2rem] p-7 shadow-xl">
+                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                             <div>
-                                <h2 className="text-2xl font-black flex items-center gap-3">
+                                <h2 className="text-xl font-black flex items-center gap-3">
                                     <div className="p-2 bg-rose-500/10 rounded-xl text-rose-500">
-                                        <TrendingUp className="w-6 h-6" />
+                                        <TrendingUp className="w-5 h-5" />
                                     </div>
                                     Health Analytics
                                 </h2>
-                                <p className="text-[var(--text-muted)] text-sm font-medium mt-1">Real-time physiological data synthesis.</p>
+                                <p className="text-[var(--text-muted)] text-sm font-medium mt-1">Recent physiological trends.</p>
                             </div>
-                            <div className="flex gap-4">
-                                <button
-                                    onClick={() => setShowHealthModal(true)}
-                                    className="px-6 py-3 bg-[var(--accent)] text-white rounded-2xl text-[0.65rem] font-black hover:scale-105 transition-all uppercase tracking-widest flex items-center gap-2"
-                                >
-                                    <Plus size={16} /> Add Reading
-                                </button>
-                                <div className="px-5 py-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
-                                    <span className="text-xs font-black text-emerald-500 uppercase tracking-widest">
-                                        {healthProfile?.metrics?.length > 0 ? 'Sync Active' : 'No Data'}
-                                    </span>
-                                </div>
-                            </div>
+                            <button
+                                onClick={() => setShowHealthModal(true)}
+                                className="px-5 py-2.5 bg-[var(--accent)] text-[var(--accent-text)] rounded-xl text-xs font-black hover:opacity-90 transition-opacity uppercase tracking-wider flex items-center gap-2"
+                            >
+                                <Plus size={15} /> Add Reading
+                            </button>
                         </div>
 
-                        <div className="h-[300px] w-full">
-                            {healthProfile?.metrics?.length > 0 ? (
+                        <div className="h-[260px] w-full">
+                            {chartData.length > 0 ? (
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={healthProfile.metrics.slice(-10)}>
+                                    <AreaChart data={chartData}>
                                         <defs>
                                             <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
                                                 <stop offset="5%" stopColor="var(--accent)" stopOpacity={0.3} />
@@ -262,80 +263,70 @@ const Dashboard = () => {
                                             fillOpacity={1}
                                             fill="url(#colorValue)"
                                             strokeWidth={3}
-                                            animationDuration={1500}
+                                            isAnimationActive={false}
                                         />
                                     </AreaChart>
                                 </ResponsiveContainer>
                             ) : (
-                                <div className="h-full flex flex-col items-center justify-center text-[var(--text-muted)] opacity-50 bg-[var(--bg-accent)]/10 rounded-3xl border border-dashed border-[var(--text-muted)]/20">
-                                    <Activity size={48} className="mb-4" />
-                                    <p className="font-bold">Enter your first health reading to unlock analytics.</p>
+                                <div className="h-full flex flex-col items-center justify-center text-[var(--text-muted)] opacity-60 bg-[var(--bg-accent)]/15 rounded-2xl border border-dashed border-[var(--text-muted)]/20">
+                                    <Activity size={40} className="mb-3" />
+                                    <p className="font-bold text-sm">Log your first health reading to see trends.</p>
                                 </div>
                             )}
                         </div>
 
-                        <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-6">
+                        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
                             {[
-                                { label: 'BMI', value: healthProfile?.latestBMI || 'N/A', icon: <Activity size={16} /> },
-                                { label: 'O2 Level', value: latestMetrics.oxygenLevel ? `${latestMetrics.oxygenLevel}%` : 'N/A', icon: <Zap size={16} /> },
-                                { label: 'Temp', value: latestMetrics.bodyTemperature ? `${latestMetrics.bodyTemperature}°C` : 'N/A', icon: <Thermometer size={16} /> },
-                                { label: 'Weight', value: latestMetrics.weight ? `${latestMetrics.weight}kg` : 'N/A', icon: <Activity size={16} /> }
+                                { label: 'BMI', value: healthProfile?.latestBMI || 'N/A' },
+                                { label: 'O2 Level', value: latestMetrics.oxygenLevel ? `${latestMetrics.oxygenLevel}%` : 'N/A' },
+                                { label: 'Temp', value: latestMetrics.bodyTemperature ? `${latestMetrics.bodyTemperature}°C` : 'N/A' },
+                                { label: 'Weight', value: latestMetrics.weight ? `${latestMetrics.weight}kg` : 'N/A' }
                             ].map((p, i) => (
-                                <div key={i} className="bg-[var(--bg-accent)]/20 p-5 rounded-3xl border border-[var(--text-muted)]/5">
-                                    <span className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-widest block mb-2">{p.label}</span>
-                                    <span className="text-xl font-black text-[var(--text-main)] italic">{p.value}</span>
+                                <div key={i} className="bg-[var(--bg-accent)]/25 p-4 rounded-2xl border border-[var(--text-muted)]/10">
+                                    <span className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-widest block mb-1">{p.label}</span>
+                                    <span className="text-lg font-black text-[var(--text-main)] italic">{p.value}</span>
                                 </div>
                             ))}
                         </div>
                     </article>
 
-                    {/* Integrated Profile Card (Tall) */}
-                    <article className="lg:row-span-1 bg-gradient-to-br from-[var(--bg-card)] via-[var(--bg-card)] to-[var(--bg-accent)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-1 shadow-2xl group">
-                        <div className="bg-[var(--bg-card)] h-full rounded-[2.4rem] p-8 flex flex-col justify-between items-center text-center relative overflow-hidden">
-                            <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-b from-[var(--accent)]/10 to-transparent"></div>
-
-                            <div className="relative mt-4">
-                                <div className="w-28 h-28 rounded-[2.5rem] bg-[var(--accent)] flex items-center justify-center text-4xl font-black text-white shadow-2xl relative z-10 rotate-3 group-hover:rotate-0 transition-transform">
-                                    {user?.name?.[0]}
-                                </div>
-                                <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-emerald-500 border-4 border-[var(--bg-card)] rounded-2xl z-20 shadow-lg"></div>
-                                <div className="absolute inset-0 bg-[var(--accent)]/20 blur-2xl rounded-full scale-110 -z-10"></div>
+                    {/* Quick Shortcuts Profile Card */}
+                    <article className="bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2rem] p-7 shadow-xl flex flex-col justify-between items-center text-center">
+                        <div className="flex flex-col items-center">
+                            <div className="w-20 h-20 rounded-3xl bg-[var(--accent)] flex items-center justify-center text-3xl font-black text-[var(--accent-text)] shadow-lg mb-4">
+                                {user?.name?.[0] || 'U'}
                             </div>
-
-                            <div className="mt-8 mb-10 relative z-10">
-                                <h3 className="text-2xl font-black text-[var(--text-main)] line-clamp-1">{user?.name}</h3>
-                                <div className="inline-block mt-3 px-5 py-2 bg-[var(--accent)]/10 text-[var(--accent)] rounded-full text-[0.6rem] font-black uppercase tracking-[0.25em] border border-[var(--accent)]/20 shadow-sm">
-                                    {user?.role} NODE
-                                </div>
+                            <h3 className="text-xl font-black text-[var(--text-main)] line-clamp-1">{user?.name}</h3>
+                            <div className="mt-2 px-4 py-1 bg-[var(--accent)]/15 text-[var(--text-main)] rounded-full text-[0.6rem] font-black uppercase tracking-widest border border-[var(--border-color)]">
+                                {user?.role}
                             </div>
+                        </div>
 
-                            <div className="w-full space-y-4 mb-8 bg-[var(--bg-accent)]/30 p-5 rounded-3xl border border-[var(--text-muted)]/5">
-                                {[
-                                    { l: 'Network', v: 'Verified' },
-                                    { l: 'Latency', v: '14ms' },
-                                    { l: 'Encryption', v: 'AES-256' }
-                                ].map((row, i) => (
-                                    <div key={i} className="flex justify-between items-center py-1.5 border-b border-[var(--text-muted)]/10 last:border-0">
-                                        <span className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-wider opacity-60">{row.l}</span>
-                                        <span className="text-[0.65rem] font-black text-[var(--text-main)] italic">{row.v}</span>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <button className="w-full py-4.5 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:scale-[1.02] active:scale-95 transition-all shadow-2xl shadow-black/20">
-                                PROTOCOL SETTINGS
+                        <div className="w-full space-y-2.5 mt-6">
+                            <button
+                                onClick={() => navigate('/wellness')}
+                                className="w-full py-3 bg-[var(--bg-accent)]/50 hover:bg-[var(--accent)] hover:text-[var(--accent-text)] rounded-xl font-black text-[0.65rem] uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
+                            >
+                                <Dumbbell size={14} /> Wellness Hub
+                            </button>
+                            <button
+                                onClick={() => navigate('/ai-check')}
+                                className="w-full py-3 bg-[var(--text-main)] text-[var(--bg-page)] rounded-xl font-black text-[0.65rem] uppercase tracking-wider hover:opacity-90 transition-opacity"
+                            >
+                                Run AI Check
                             </button>
                         </div>
                     </article>
                 </div>
             </main>
+
             {/* Health Modal */}
             {showHealthModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-                    <div className="bg-[var(--bg-card)] border border-[var(--text-muted)]/10 w-full max-w-lg rounded-[3rem] p-10 relative shadow-2xl">
-                        <h2 className="text-3xl font-black mb-8 flex items-center gap-4">
-                            <div className="p-3 bg-[var(--accent)]/10 rounded-2xl text-[var(--accent)]">
-                                <Activity size={24} />
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="bg-[var(--bg-card)] border border-[var(--text-muted)]/15 w-full max-w-lg rounded-3xl p-8 relative shadow-2xl">
+                        <h2 className="text-2xl font-black mb-6 flex items-center gap-3">
+                            <div className="p-2.5 bg-[var(--accent)]/10 rounded-xl text-[var(--accent)]">
+                                <Activity size={20} />
                             </div>
                             Add Health Record
                         </h2>
@@ -343,70 +334,77 @@ const Dashboard = () => {
                         <form onSubmit={async (e) => {
                             e.preventDefault();
                             const formData = new FormData(e.target);
-                            const data = {
-                                bloodPressure: {
-                                    systolic: parseInt(formData.get('systolic')),
-                                    diastolic: parseInt(formData.get('diastolic'))
-                                },
-                                bloodSugar: parseInt(formData.get('bloodSugar')),
-                                heartRate: parseInt(formData.get('heartRate')),
-                                testosterone: parseInt(formData.get('testosterone')),
-                                weight: parseInt(formData.get('weight')),
-                                height: parseInt(formData.get('height')),
-                                oxygenLevel: parseInt(formData.get('oxygenLevel')),
-                                bodyTemperature: parseFloat(formData.get('temp'))
+                            const num = (key, parser = (v) => parseInt(v, 10)) => {
+                                const raw = formData.get(key);
+                                return raw ? parser(raw) : undefined;
                             };
 
+                            const systolic = num('systolic');
+                            const diastolic = num('diastolic');
+                            const payload = {
+                                bloodPressure: (systolic || diastolic) ? { systolic, diastolic } : undefined,
+                                bloodSugar: num('bloodSugar'),
+                                heartRate: num('heartRate'),
+                                testosterone: num('testosterone'),
+                                weight: num('weight', parseFloat),
+                                height: num('height', parseFloat),
+                                oxygenLevel: num('oxygenLevel'),
+                                bodyTemperature: num('temp', parseFloat)
+                            };
+
+                            if (Object.values(payload).every((v) => v === undefined)) {
+                                alert('Please enter at least one reading.');
+                                return;
+                            }
+
                             try {
-                                const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-                                const res = await axios.post(`${API_URL}/health`, data, {
-                                    headers: { Authorization: `Bearer ${token}` }
-                                });
+                                const res = await api.post('/health', payload);
+                                invalidateApiCache('/health');
                                 setHealthProfile(res.data);
                                 setShowHealthModal(false);
-                            } catch (error) {
-                                alert('Failed to sync. Check inputs.');
+                            } catch (err) {
+                                alert(err.response?.data?.message || 'Failed to sync. Check inputs.');
                             }
-                        }} className="space-y-6">
+                        }} className="space-y-4">
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-[0.6rem] font-black uppercase text-[var(--text-muted)] ml-2">BP Systolic</label>
-                                    <input name="systolic" placeholder="120" required className="w-full bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4 focus:ring-2 ring-[var(--accent)] outline-none" />
+                                <div>
+                                    <label className="text-[0.65rem] font-black uppercase text-[var(--text-muted)] ml-1">BP Systolic</label>
+                                    <input name="systolic" type="number" placeholder="120" className="w-full mt-1 bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5 focus:ring-2 ring-[var(--accent)] outline-none" />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-[0.6rem] font-black uppercase text-[var(--text-muted)] ml-2">BP Diastolic</label>
-                                    <input name="diastolic" placeholder="80" required className="w-full bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4 focus:ring-2 ring-[var(--accent)] outline-none" />
+                                <div>
+                                    <label className="text-[0.65rem] font-black uppercase text-[var(--text-muted)] ml-1">BP Diastolic</label>
+                                    <input name="diastolic" type="number" placeholder="80" className="w-full mt-1 bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5 focus:ring-2 ring-[var(--accent)] outline-none" />
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-[0.6rem] font-black uppercase text-[var(--text-muted)] ml-2">Blood Sugar</label>
-                                    <input name="bloodSugar" placeholder="95" required className="w-full bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4 focus:ring-2 ring-[var(--accent)] outline-none" />
+                                <div>
+                                    <label className="text-[0.65rem] font-black uppercase text-[var(--text-muted)] ml-1">Blood Sugar</label>
+                                    <input name="bloodSugar" type="number" placeholder="95" className="w-full mt-1 bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5 focus:ring-2 ring-[var(--accent)] outline-none" />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-[0.6rem] font-black uppercase text-[var(--text-muted)] ml-2">Heart Rate</label>
-                                    <input name="heartRate" placeholder="72" required className="w-full bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4 focus:ring-2 ring-[var(--accent)] outline-none" />
+                                <div>
+                                    <label className="text-[0.65rem] font-black uppercase text-[var(--text-muted)] ml-1">Heart Rate</label>
+                                    <input name="heartRate" type="number" placeholder="72" className="w-full mt-1 bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5 focus:ring-2 ring-[var(--accent)] outline-none" />
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="text-[0.6rem] font-black uppercase text-[var(--text-muted)] ml-2">Oxygen Level %</label>
-                                    <input name="oxygenLevel" placeholder="98" required className="w-full bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4 focus:ring-2 ring-[var(--accent)] outline-none" />
+                                <div>
+                                    <label className="text-[0.65rem] font-black uppercase text-[var(--text-muted)] ml-1">Oxygen Level %</label>
+                                    <input name="oxygenLevel" type="number" placeholder="98" className="w-full mt-1 bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5 focus:ring-2 ring-[var(--accent)] outline-none" />
                                 </div>
-                                <div className="space-y-2">
-                                    <label className="text-[0.6rem] font-black uppercase text-[var(--text-muted)] ml-2">Body Temp °C</label>
-                                    <input name="temp" step="0.1" placeholder="36.6" required className="w-full bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4 focus:ring-2 ring-[var(--accent)] outline-none" />
+                                <div>
+                                    <label className="text-[0.65rem] font-black uppercase text-[var(--text-muted)] ml-1">Body Temp °C</label>
+                                    <input name="temp" type="number" step="0.1" placeholder="36.6" className="w-full mt-1 bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5 focus:ring-2 ring-[var(--accent)] outline-none" />
                                 </div>
                             </div>
-                            <div className="grid grid-cols-3 gap-4">
-                                <input name="testosterone" placeholder="T-Level" className="bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4" />
-                                <input name="weight" placeholder="Weight" required className="bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4" />
-                                <input name="height" placeholder="Height" required className="bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-2xl p-4" />
+                            <div className="grid grid-cols-3 gap-3">
+                                <input name="testosterone" type="number" placeholder="T-Level" className="bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5" />
+                                <input name="weight" type="number" step="0.1" placeholder="Weight (kg)" className="bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5" />
+                                <input name="height" type="number" step="0.1" placeholder="Height (cm)" className="bg-[var(--bg-accent)]/40 border border-[var(--text-muted)]/10 rounded-xl p-3.5" />
                             </div>
 
-                            <div className="flex gap-4 pt-4">
-                                <button type="button" onClick={() => setShowHealthModal(false)} className="flex-1 py-4.5 rounded-2xl font-black text-xs uppercase tracking-widest border border-[var(--text-muted)]/10 hover:bg-[var(--bg-accent)] transition-all">Cancel</button>
-                                <button type="submit" className="flex-[2] py-4.5 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-[1.02] transition-all shadow-xl">Sync to Node</button>
+                            <div className="flex gap-3 pt-3">
+                                <button type="button" onClick={() => setShowHealthModal(false)} className="flex-1 py-3.5 rounded-xl font-black text-xs uppercase tracking-widest border border-[var(--text-muted)]/15 hover:bg-[var(--bg-accent)] transition-colors">Cancel</button>
+                                <button type="submit" className="flex-[2] py-3.5 bg-[var(--text-main)] text-[var(--bg-page)] rounded-xl font-black text-xs uppercase tracking-widest hover:opacity-90 transition-opacity shadow-lg">Save Record</button>
                             </div>
                         </form>
                     </div>

@@ -31,23 +31,38 @@ const healthProfileSchema = new mongoose.Schema({
     }]
 }, { timestamps: true });
 
-// Virtual for BMI
-healthProfileSchema.virtual('latestBMI').get(function () {
-    if (!this.metrics || this.metrics.length === 0) return null;
+healthProfileSchema.index({ userId: 1 }, { unique: true });
 
-    // Sort metrics by date descending to get the latest reading
-    const sortedMetrics = [...this.metrics].sort((a, b) => b.date - a.date);
-    const latest = sortedMetrics[0];
+const computeLatestBMI = (metrics) => {
+    if (!Array.isArray(metrics) || metrics.length === 0) return null;
 
-    if (latest.weight && latest.height) {
+    let latest = null;
+    let latestTime = -Infinity;
+    for (const entry of metrics) {
+        const ts = entry?.date ? new Date(entry.date).getTime() : 0;
+        if (ts >= latestTime) {
+            latestTime = ts;
+            latest = entry;
+        }
+    }
+
+    if (latest?.weight && latest?.height) {
         const heightInMeters = latest.height / 100;
         return (latest.weight / (heightInMeters * heightInMeters)).toFixed(1);
     }
     return null;
+};
+
+// Virtual for BMI
+healthProfileSchema.virtual('latestBMI').get(function () {
+    return computeLatestBMI(this.metrics);
 });
 
 // Ensure virtuals are included when converting document to JSON
 healthProfileSchema.set('toJSON', { virtuals: true });
 healthProfileSchema.set('toObject', { virtuals: true });
 
-module.exports = mongoose.model('HealthProfile', healthProfileSchema);
+const HealthProfile = mongoose.model('HealthProfile', healthProfileSchema);
+HealthProfile.computeLatestBMI = computeLatestBMI;
+
+module.exports = HealthProfile;

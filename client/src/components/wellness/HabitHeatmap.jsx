@@ -1,16 +1,77 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { subDays, format, isBefore, isSameDay, parseISO, startOfDay } from 'date-fns';
 import { CheckCircle2, Circle } from 'lucide-react';
 
+const getLevelColor = (count) => {
+  if (count === 0) return 'transparent';
+  if (count === 1) return '#d1fae5';
+  if (count === 2) return '#6ee7b7';
+  if (count === 3) return '#10b981';
+  return '#047857';
+};
+
 const HabitHeatmap = ({ habits }) => {
-  const [tooltip, setTooltip] = useState({ 
-    visible: false, 
-    x: 0, 
-    y: 0, 
-    dateFormatted: '', 
-    completedHabits: [], 
-    uncompletedHabits: []
+  const [tooltip, setTooltip] = useState({
+    visible: false,
+    x: 0,
+    y: 0,
+    dateFormatted: '',
+    completedHabits: [],
+    uncompletedHabits: [],
+    count: 0
   });
+
+  // Precompute 182-day grid only when habits change, not on every tooltip hover
+  const weeks = useMemo(() => {
+    if (!habits || habits.length === 0) return [];
+
+    const today = new Date();
+    const todayStart = startOfDay(today);
+    const todayIso = format(today, 'yyyy-MM-dd');
+
+    const parsedHabits = habits.map((habit) => ({
+      title: habit.title,
+      createdDateStr: format(parseISO(habit.createdAt || new Date().toISOString()), 'yyyy-MM-dd'),
+      logs: habit.logs || {}
+    }));
+
+    const days = Array.from({ length: 182 }, (_, i) => {
+      const dateObj = subDays(today, 181 - i);
+      const dateStr = format(dateObj, 'yyyy-MM-dd');
+      const isFuture = isBefore(todayStart, startOfDay(dateObj)) && !isSameDay(today, dateObj);
+
+      const completedHabits = [];
+      const uncompletedHabits = [];
+
+      for (const habit of parsedHabits) {
+        const existed = habit.createdDateStr <= dateStr || dateStr === todayIso;
+        const hasLog = Boolean(habit.logs[dateStr]);
+
+        if ((existed && !isFuture) || hasLog) {
+          if (hasLog) {
+            completedHabits.push(habit.title);
+          } else if (!isFuture) {
+            uncompletedHabits.push(habit.title);
+          }
+        }
+      }
+
+      return {
+        dateObj,
+        dateFormatted: format(dateObj, 'MMMM do, yyyy'),
+        dateStr,
+        count: completedHabits.length,
+        completedHabits,
+        uncompletedHabits
+      };
+    });
+
+    const grouped = [];
+    for (let i = 0; i < days.length; i += 7) {
+      grouped.push(days.slice(i, i + 7));
+    }
+    return grouped;
+  }, [habits]);
 
   if (!habits || habits.length === 0) {
     return (
@@ -21,56 +82,13 @@ const HabitHeatmap = ({ habits }) => {
     );
   }
 
-  // Generate last 182 days (26 weeks * 7 days = 6 months)
-  const today = new Date();
-  const days = Array.from({ length: 182 }).map((_, i) => subDays(today, 181 - i));
-
-  const getDayData = (date) => {
-    const dateStr = format(date, 'yyyy-MM-dd');
-    const isFuture = isBefore(startOfDay(new Date()), startOfDay(date)) && !isSameDay(new Date(), date);
-    
-    const completedHabits = [];
-    const uncompletedHabits = [];
-    
-    habits.forEach(habit => {
-      // Assuming habit.createdAt is an ISO string
-      const createdDateStr = format(parseISO(habit.createdAt || new Date().toISOString()), 'yyyy-MM-dd');
-      const existed = createdDateStr <= dateStr;
-      
-      const hasLog = habit.logs && habit.logs[dateStr];
-
-      if ((existed && !isFuture) || hasLog) {
-        if (hasLog) {
-          completedHabits.push(habit.title);
-        } else if (!isFuture) {
-          uncompletedHabits.push(habit.title);
-        }
-      }
-    });
-
-    return { 
-      dateStr, 
-      count: completedHabits.length, 
-      completedHabits,
-      uncompletedHabits
-    };
-  };
-
-  const getLevelColor = (count) => {
-    if (count === 0) return 'transparent';
-    if (count === 1) return '#d1fae5'; // Emerald 100
-    if (count === 2) return '#6ee7b7'; // Emerald 300
-    if (count === 3) return '#10b981'; // Emerald 500
-    return '#047857'; // Emerald 700
-  };
-
-  const handleMouseEnter = (e, dayData, dateObj) => {
+  const handleMouseEnter = (e, dayData) => {
     const rect = e.currentTarget.getBoundingClientRect();
     setTooltip({
       visible: true,
       x: rect.left + rect.width / 2,
       y: rect.top - 10,
-      dateFormatted: format(dateObj, 'MMMM do, yyyy'),
+      dateFormatted: dayData.dateFormatted,
       completedHabits: dayData.completedHabits,
       uncompletedHabits: dayData.uncompletedHabits,
       count: dayData.count
@@ -78,20 +96,8 @@ const HabitHeatmap = ({ habits }) => {
   };
 
   const handleMouseLeave = () => {
-    setTooltip(prev => ({ ...prev, visible: false }));
+    setTooltip((prev) => ({ ...prev, visible: false }));
   };
-
-  const weeks = [];
-  let currentWeek = [];
-  
-  days.forEach(day => {
-    currentWeek.push(day);
-    if (currentWeek.length === 7) {
-      weeks.push(currentWeek);
-      currentWeek = [];
-    }
-  });
-  if (currentWeek.length > 0) weeks.push(currentWeek);
 
   return (
     <div className="relative mt-8">
@@ -99,26 +105,23 @@ const HabitHeatmap = ({ habits }) => {
         <div className="flex gap-1.5 min-w-max pb-2">
           {weeks.map((week, wIndex) => (
             <div key={wIndex} className="flex flex-col gap-1.5">
-              {week.map((day, dIndex) => {
-                const dayData = getDayData(day);
-                return (
-                  <div 
-                    key={dIndex} 
-                    onMouseEnter={(e) => handleMouseEnter(e, dayData, day)}
-                    onMouseLeave={handleMouseLeave}
-                    className="w-4 h-4 rounded cursor-pointer transition-transform hover:scale-125"
-                    style={{
-                      backgroundColor: getLevelColor(dayData.count),
-                      border: dayData.count === 0 ? '1px solid var(--text-muted)' : 'none',
-                      opacity: dayData.count === 0 ? 0.2 : 1
-                    }}
-                  />
-                );
-              })}
+              {week.map((dayData) => (
+                <div
+                  key={dayData.dateStr}
+                  onMouseEnter={(e) => handleMouseEnter(e, dayData)}
+                  onMouseLeave={handleMouseLeave}
+                  className="w-4 h-4 rounded cursor-pointer transition-transform hover:scale-125"
+                  style={{
+                    backgroundColor: getLevelColor(dayData.count),
+                    border: dayData.count === 0 ? '1px solid var(--text-muted)' : 'none',
+                    opacity: dayData.count === 0 ? 0.2 : 1
+                  }}
+                />
+              ))}
             </div>
           ))}
         </div>
-        
+
         <div className="flex justify-between items-center mt-6 text-xs text-[var(--text-muted)] font-bold uppercase tracking-widest">
           <span>Past 6 Months</span>
           <div className="flex items-center gap-2">
@@ -133,13 +136,14 @@ const HabitHeatmap = ({ habits }) => {
         </div>
       </div>
 
-      {/* Tooltip */}
       {tooltip.visible && (
-        <div className="fixed z-[9999] bg-[var(--bg-card)] border border-[var(--text-muted)]/20 shadow-2xl p-4 rounded-2xl min-w-[240px] pointer-events-none transform -translate-x-1/2 -translate-y-full"
-             style={{ top: tooltip.y - 10, left: tooltip.x }}>
+        <div
+          className="fixed z-[9999] bg-[var(--bg-card)] border border-[var(--text-muted)]/20 shadow-2xl p-4 rounded-2xl min-w-[240px] pointer-events-none transform -translate-x-1/2 -translate-y-full"
+          style={{ top: tooltip.y - 10, left: tooltip.x }}
+        >
           <div className="font-bold text-[var(--text-main)] mb-1">{tooltip.dateFormatted}</div>
           <div className="text-xs text-[var(--text-muted)] mb-3">{tooltip.count} habit{tooltip.count !== 1 ? 's' : ''} completed</div>
-          
+
           <div className="space-y-2">
             {(tooltip.completedHabits.length > 0 || tooltip.uncompletedHabits.length > 0) && (
               <>

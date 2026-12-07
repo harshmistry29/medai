@@ -1,23 +1,32 @@
 import { create } from 'zustand';
-import axios from 'axios';
+import api, { clearApiCache } from '../utils/api';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const safeReadUser = () => {
+    try {
+        const raw = localStorage.getItem('user');
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        localStorage.removeItem('user');
+        return null;
+    }
+};
 
-const useStore = create((set, get) => ({
-    user: JSON.parse(localStorage.getItem('user')) || null,
+const useStore = create((set) => ({
+    user: safeReadUser(),
     token: localStorage.getItem('token') || null,
     aiMode: localStorage.getItem('aiMode') || 'api',
+    theme: localStorage.getItem('theme') || 'midnight',
     loading: false,
     error: null,
 
     login: async (email, password) => {
         set({ loading: true, error: null });
         try {
-            // Explicitly clear stale data before login
             localStorage.removeItem('user');
             localStorage.removeItem('token');
+            clearApiCache();
 
-            const { data } = await axios.post(`${API_URL}/auth/login`, { email, password });
+            const { data } = await api.post('/auth/login', { email, password });
             localStorage.setItem('user', JSON.stringify(data));
             localStorage.setItem('token', data.token);
             set({ user: data, token: data.token, loading: false });
@@ -29,7 +38,8 @@ const useStore = create((set, get) => ({
     register: async (name, email, password, role, extraData = {}) => {
         set({ loading: true, error: null });
         try {
-            const { data } = await axios.post(`${API_URL}/auth/register`, {
+            clearApiCache();
+            const { data } = await api.post('/auth/register', {
                 name, email, password, role, ...extraData
             });
             localStorage.setItem('user', JSON.stringify(data));
@@ -41,23 +51,25 @@ const useStore = create((set, get) => ({
     },
 
     logout: () => {
-        localStorage.clear(); // Complete wipe for safety
-        set({ user: null, token: null });
-        window.location.href = '/login'; // Hard redirect to clear any mem state
+        const theme = localStorage.getItem('theme') || 'midnight';
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+        localStorage.removeItem('preselected_patient_id');
+        clearApiCache();
+        set({ user: null, token: null, error: null, theme });
     },
 
     checkAuth: () => {
-        const user = JSON.parse(localStorage.getItem('user'));
+        const user = safeReadUser();
         const token = localStorage.getItem('token');
         const theme = localStorage.getItem('theme') || 'midnight';
 
-        // Apply theme to document
         document.documentElement.className = `theme-${theme}`;
 
         if (user && token) {
             set({ user, token, theme });
         } else {
-            set({ theme });
+            set({ user: null, token: null, theme });
         }
     },
 
@@ -72,23 +84,5 @@ const useStore = create((set, get) => ({
         set({ aiMode: mode });
     }
 }));
-
-// Axios Interceptor for handling expired tokens
-axios.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        if (error.response?.status === 401) {
-            console.warn('Unauthorized access detected. Clearing local state...');
-            localStorage.removeItem('user');
-            localStorage.removeItem('token');
-            // We don't use useStore.getState().logout() because it might cause a loop if navigate is called here
-            // Instead we just clear and redirect if we're not on the login/register page already
-            if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
-                window.location.href = '/login?expired=true';
-            }
-        }
-        return Promise.reject(error);
-    }
-);
 
 export default useStore;

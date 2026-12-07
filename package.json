@@ -1,5 +1,5 @@
 {
-    "name": "orbit-root",
+    "name": "medai",
     "version": "1.0.0",
     "scripts": {
         "install-all": "npm install && cd client && npm install && cd ../server && npm install",

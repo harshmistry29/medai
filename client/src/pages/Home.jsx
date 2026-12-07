@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Hero from '../components/Hero';
 import { Brain, Calendar, ShieldCheck, Zap } from 'lucide-react';
@@ -8,115 +8,91 @@ const Home = () => {
     const navigate = useNavigate();
     const features = [
         {
-            icon: <Brain className="w-8 h-8 text-blue-400" />,
-            title: "AI Analysis",
-            desc: "Instant symptom checking using medical-grade AI algorithms."
+            icon: <Brain className="w-7 h-7 text-blue-400" />,
+            title: 'ML Symptom Check',
+            desc: 'Evaluates 132 symptoms across 41 conditions with instant guidance, precautions, and diet plans.'
         },
         {
-            icon: <Calendar className="w-8 h-8 text-purple-400" />,
-            title: "Easy Booking",
-            desc: "Quick and seamless appointment scheduling with top specialists."
+            icon: <Calendar className="w-7 h-7 text-purple-400" />,
+            title: 'Easy Booking',
+            desc: 'Search verified specialists by specialty or location and schedule consultations cleanly.'
         },
         {
-            icon: <ShieldCheck className="w-8 h-8 text-emerald-400" />,
-            title: "Secure & Private",
-            desc: "Your medical data is encrypted and completely private with us."
+            icon: <ShieldCheck className="w-7 h-7 text-emerald-400" />,
+            title: 'Vitals & Wellness',
+            desc: 'Monitor blood pressure, glucose, BMI, daily nutrition macros, workouts, and habits.'
         },
         {
-            icon: <Zap className="w-8 h-8 text-orange-400" />,
-            title: "Real-time Chat",
-            desc: "Instant responses to your health queries with our MediBot."
+            icon: <Zap className="w-7 h-7 text-orange-400" />,
+            title: 'MediBot Assistant',
+            desc: 'Switch seamlessly between Cloud Gemini AI and local offline Ollama intelligence.'
         }
     ];
 
     return (
-        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 transition-colors duration-300">
+        <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 transition-colors duration-200">
             <Navbar />
             <Hero />
 
             {/* Features Ecosystem */}
-            <section className="py-32 px-6 relative overflow-hidden">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 w-full h-full bg-[var(--accent)]/5 blur-[100px] rounded-full scale-150" />
-
+            <section className="py-20 px-6">
                 <div className="max-w-7xl mx-auto">
-                    <div className="flex flex-col md:flex-row justify-between items-end mb-20 gap-8">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-14 gap-6">
                         <div className="max-w-2xl">
-                            <div className="flex items-center gap-2 text-[var(--accent)] font-black text-xs uppercase tracking-[0.3em] mb-4">
-                                <Zap size={14} /> System Capabilities
+                            <div className="flex items-center gap-2 text-[var(--accent)] font-black text-xs uppercase tracking-[0.25em] mb-3">
+                                <Zap size={14} /> Core Capabilities
                             </div>
-                            <h2 className="text-5xl md:text-6xl font-black text-[var(--text-main)] leading-none tracking-tighter">
+                            <h2 className="text-4xl md:text-5xl font-black text-[var(--text-main)] leading-none tracking-tighter">
                                 EVERYTHING YOU NEED <br />
-                                <span className="text-[var(--text-muted)] opacity-50">FOR PEAK PERFORMANCE</span>
+                                <span className="text-[var(--text-muted)] opacity-60">IN ONE PLACE</span>
                             </h2>
                         </div>
-                        <p className="text-[var(--text-muted)] max-w-sm text-lg font-medium opacity-80 pb-2 border-l-2 border-[var(--accent)] pl-6">
-                            Integrating advanced silicon logic with human biological expertise.
+                        <p className="text-[var(--text-muted)] max-w-sm text-base font-medium opacity-85 border-l-2 border-[var(--accent)] pl-5">
+                            Fast clinical triage, biometric tracking, and specialist scheduling without clutter.
                         </p>
                     </div>
 
-                    <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                    <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
                         {features.map((f, i) => (
-                            <div key={i} className="group p-1 bg-gradient-to-b from-white/10 to-transparent rounded-[2.5rem] hover:from-[var(--accent)]/40 transition-all duration-500">
-                                <div className="h-full p-8 rounded-[2.4rem] bg-[var(--bg-card)] border border-white/5 relative overflow-hidden">
-                                    <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform">
-                                        {React.cloneElement(f.icon, { size: 120 })}
-                                    </div>
-
-                                    <div className="mb-10 inline-flex p-5 rounded-[1.5rem] bg-[var(--bg-accent)]/50 text-[var(--accent)] group-hover:bg-[var(--accent)] group-hover:text-white transition-all shadow-xl">
-                                        {f.icon}
-                                    </div>
-                                    <h3 className="text-2xl font-black text-[var(--text-main)] mb-4 tracking-tight">{f.title}</h3>
-                                    <p className="text-[var(--text-muted)] leading-relaxed font-medium opacity-70 group-hover:opacity-100 transition-opacity">{f.desc}</p>
+                            <div key={i} className="p-7 rounded-3xl bg-[var(--bg-card)] border border-[var(--text-muted)]/10 hover:border-[var(--accent)]/40 transition-colors shadow-lg">
+                                <div className="mb-6 inline-flex p-4 rounded-2xl bg-[var(--bg-accent)]/60 text-[var(--accent)]">
+                                    {f.icon}
                                 </div>
+                                <h3 className="text-xl font-black text-[var(--text-main)] mb-3 tracking-tight">{f.title}</h3>
+                                <p className="text-sm text-[var(--text-muted)] leading-relaxed font-medium">{f.desc}</p>
                             </div>
                         ))}
                     </div>
                 </div>
             </section>
 
-            {/* Premium CTA Section */}
-            <section className="px-6 py-20">
-                <div className="max-w-7xl mx-auto rounded-[3rem] p-16 md:p-24 bg-gradient-to-br from-[var(--bg-card)] via-[var(--bg-card)] to-[var(--accent)]/10 border border-white/5 relative overflow-hidden text-center">
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-[var(--accent)]/10 blur-[100px] rounded-full -mr-48 -mt-48"></div>
-                    <div className="relative z-10 max-w-3xl mx-auto">
-                        <h2 className="text-4xl md:text-6xl font-black text-[var(--text-main)] mb-8 tracking-tighter">READY TO SYNC YOUR DATA?</h2>
-                        <p className="text-xl text-[var(--text-muted)] mb-12 font-medium opacity-80">Join the thousands who have already optimized their healthcare trajectory.</p>
-                        <button onClick={() => navigate('/register')} className="px-12 py-6 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl">
-                            INITIALIZE ACCOUNT
+            {/* CTA Section */}
+            <section className="px-6 py-12">
+                <div className="max-w-7xl mx-auto rounded-[2.5rem] p-12 md:p-16 bg-gradient-to-br from-[var(--bg-card)] to-[var(--accent)]/10 border border-[var(--text-muted)]/10 text-center shadow-xl">
+                    <div className="max-w-2xl mx-auto">
+                        <h2 className="text-3xl md:text-5xl font-black text-[var(--text-main)] mb-5 tracking-tighter">READY TO GET STARTED?</h2>
+                        <p className="text-lg text-[var(--text-muted)] mb-8 font-medium">Create an account to track your biometrics, run symptom checks, and book doctors.</p>
+                        <button onClick={() => navigate('/register')} className="px-10 py-4 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black uppercase tracking-widest hover:scale-[1.03] active:scale-95 transition-transform shadow-xl">
+                            Create Account
                         </button>
                     </div>
                 </div>
             </section>
 
-            {/* Footer Polished */}
-            <footer className="py-20 px-6 border-t border-white/5 bg-[var(--bg-page)]">
-                <div className="max-w-7xl mx-auto">
-                    <div className="grid md:grid-cols-4 gap-12 mb-20">
-                        <div className="col-span-2">
-                            <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter mb-6 block">HealthSense <span className="text-[var(--accent)]">AI</span></span>
-                            <p className="text-[var(--text-muted)] max-w-xs font-medium opacity-60">The world's first decentralized medical intelligence ecosystem. Designed for the proactive human.</p>
-                        </div>
-                        <div className="space-y-4">
-                            <h4 className="text-xs font-black text-[var(--text-main)] uppercase tracking-[0.2em] mb-6">Protocols</h4>
-                            <a href="#" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Neural Check</a>
-                            <a href="#" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Specialist Sync</a>
-                            <a href="#" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Wellness Hub</a>
-                        </div>
-                        <div className="space-y-4">
-                            <h4 className="text-xs font-black text-[var(--text-main)] uppercase tracking-[0.2em] mb-6">Network</h4>
-                            <a href="#" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Trust Center</a>
-                            <a href="#" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">API Access</a>
-                            <a href="#" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Support Node</a>
-                        </div>
+            {/* Footer */}
+            <footer className="py-12 px-6 border-t border-[var(--text-muted)]/10 bg-[var(--bg-page)]">
+                <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
+                    <div>
+                        <span className="text-2xl font-black text-[var(--text-main)] tracking-tighter block mb-2">MED<span className="text-[var(--accent)]">AI</span></span>
+                        <p className="text-sm text-[var(--text-muted)] max-w-xs font-medium opacity-75">Informational clinical triage, wellness tracking, and doctor booking platform.</p>
                     </div>
-                    <div className="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
-                        <p className="text-[var(--text-muted)] text-[0.65rem] font-black uppercase tracking-widest opacity-40">&copy; 2026 HealthSense AI Intelligence Systems. v1.0.4-beta</p>
-                        <div className="flex gap-8">
-                            <Zap className="text-[var(--text-muted)] opacity-20 hover:opacity-100 transition-opacity cursor-pointer" size={20} />
-                            <ShieldCheck className="text-[var(--text-muted)] opacity-20 hover:opacity-100 transition-opacity cursor-pointer" size={20} />
-                            <Brain className="text-[var(--text-muted)] opacity-20 hover:opacity-100 transition-opacity cursor-pointer" size={20} />
-                        </div>
+                    <div className="flex flex-wrap gap-6 text-xs font-black uppercase tracking-widest text-[var(--text-muted)]">
+                        <Link to="/ai-check" className="hover:text-[var(--accent)] transition-colors">Diagnostics</Link>
+                        <Link to="/doctors" className="hover:text-[var(--accent)] transition-colors">Doctors</Link>
+                        <Link to="/wellness" className="hover:text-[var(--accent)] transition-colors">Wellness</Link>
+                        <Link to="/dashboard" className="hover:text-[var(--accent)] transition-colors">Dashboard</Link>
                     </div>
+                    <p className="text-[var(--text-muted)] text-xs font-bold opacity-50">&copy; 2026 MedAI</p>
                 </div>
             </footer>
         </div>

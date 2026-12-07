@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const localUri = 'mongodb://localhost:27017/orbit';
+const localUri = 'mongodb://localhost:27017/medai';
 
 console.log('Attempting local connection...');
 mongoose.connect(localUri)

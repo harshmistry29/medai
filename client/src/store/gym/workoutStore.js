@@ -62,6 +62,10 @@ export const useWorkoutStore = create((set, get) => ({
         get().init();
     },
 
+    cleanup: () => {
+        if (timer) timer.pause();
+    },
+
     resetCurrentStep: () => {
         const { currentStep, status } = get();
         if (!currentStep) return;

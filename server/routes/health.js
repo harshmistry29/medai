@@ -3,18 +3,56 @@ const router = express.Router();
 const HealthProfile = require('../models/HealthProfile');
 const { protect, restrictTo } = require('../middleware/auth');
 
+const buildMetricEntry = (body = {}) => ({
+    bloodPressure: body.bloodPressure,
+    bloodSugar: body.bloodSugar,
+    heartRate: body.heartRate,
+    testosterone: body.testosterone,
+    cholesterol: body.cholesterol,
+    oxygenLevel: body.oxygenLevel,
+    bodyTemperature: body.bodyTemperature,
+    weight: body.weight,
+    height: body.height,
+    notes: body.notes,
+    date: new Date()
+});
+
+const attachLatestBMI = (profile) => {
+    if (!profile) return profile;
+    return {
+        ...profile,
+        latestBMI: HealthProfile.computeLatestBMI(profile.metrics)
+    };
+};
+
+const getOrCreateProfile = async (userId) => {
+    const profile = await HealthProfile.findOneAndUpdate(
+        { userId },
+        { $setOnInsert: { userId, metrics: [] } },
+        { upsert: true, new: true }
+    ).lean();
+    return attachLatestBMI(profile);
+};
+
+const addMetricForUser = async (userId, body) => {
+    const entry = buildMetricEntry(body);
+    const profile = await HealthProfile.findOneAndUpdate(
+        { userId },
+        {
+            $setOnInsert: { userId },
+            $push: { metrics: entry }
+        },
+        { upsert: true, new: true }
+    ).lean();
+    return attachLatestBMI(profile);
+};
+
 // @desc    Get patient's health profile
 // @route   GET /api/health
 // @access  Private
 router.get('/', protect, async (req, res) => {
     try {
-        let profile = await HealthProfile.findOne({ userId: req.user._id });
-
-        // If no profile exists, create an empty one
-        if (!profile) {
-            profile = await HealthProfile.create({ userId: req.user._id, metrics: [] });
-        }
-
+        const profile = await getOrCreateProfile(req.user._id);
         res.json(profile);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -25,34 +63,8 @@ router.get('/', protect, async (req, res) => {
 // @route   POST /api/health
 // @access  Private
 router.post('/', protect, async (req, res) => {
-    const {
-        bloodPressure, bloodSugar, heartRate, testosterone,
-        cholesterol, oxygenLevel, bodyTemperature,
-        weight, height, notes
-    } = req.body;
-
     try {
-        let profile = await HealthProfile.findOne({ userId: req.user._id });
-
-        if (!profile) {
-            profile = new HealthProfile({ userId: req.user._id, metrics: [] });
-        }
-
-        profile.metrics.push({
-            bloodPressure,
-            bloodSugar,
-            heartRate,
-            testosterone,
-            cholesterol,
-            oxygenLevel,
-            bodyTemperature,
-            weight,
-            height,
-            notes,
-            date: Date.now()
-        });
-
-        const updatedProfile = await profile.save();
+        const updatedProfile = await addMetricForUser(req.user._id, req.body);
         res.status(201).json(updatedProfile);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -64,13 +76,7 @@ router.post('/', protect, async (req, res) => {
 // @access  Private (Doctor)
 router.get('/patient/:patientId', protect, restrictTo('doctor'), async (req, res) => {
     try {
-        let profile = await HealthProfile.findOne({ userId: req.params.patientId });
-
-        // If no profile exists, create an empty one
-        if (!profile) {
-            profile = await HealthProfile.create({ userId: req.params.patientId, metrics: [] });
-        }
-
+        const profile = await getOrCreateProfile(req.params.patientId);
         res.json(profile);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -81,34 +87,8 @@ router.get('/patient/:patientId', protect, restrictTo('doctor'), async (req, res
 // @route   POST /api/health/patient/:patientId
 // @access  Private (Doctor)
 router.post('/patient/:patientId', protect, restrictTo('doctor'), async (req, res) => {
-    const {
-        bloodPressure, bloodSugar, heartRate, testosterone,
-        cholesterol, oxygenLevel, bodyTemperature,
-        weight, height, notes
-    } = req.body;
-
     try {
-        let profile = await HealthProfile.findOne({ userId: req.params.patientId });
-
-        if (!profile) {
-            profile = new HealthProfile({ userId: req.params.patientId, metrics: [] });
-        }
-
-        profile.metrics.push({
-            bloodPressure,
-            bloodSugar,
-            heartRate,
-            testosterone,
-            cholesterol,
-            oxygenLevel,
-            bodyTemperature,
-            weight,
-            height,
-            notes,
-            date: Date.now()
-        });
-
-        const updatedProfile = await profile.save();
+        const updatedProfile = await addMetricForUser(req.params.patientId, req.body);
         res.status(201).json(updatedProfile);
     } catch (error) {
         res.status(500).json({ message: error.message });

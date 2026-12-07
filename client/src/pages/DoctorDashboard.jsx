@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
-import axios from 'axios';
-import { Calendar, Clock, User, MessageSquare, CheckCircle, XCircle, Activity, ChevronRight, AlertTriangle, Video, Search, Filter, Clipboard, Sparkles } from 'lucide-react';
+import api, { cachedGet, invalidateApiCache } from '../utils/api';
+import { Calendar, Clock, MessageSquare, CheckCircle, XCircle, Activity, AlertTriangle, Video, Search } from 'lucide-react';
 import useStore from '../store/useStore';
 
 const DoctorDashboard = () => {
@@ -11,82 +11,95 @@ const DoctorDashboard = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [urgentOnly, setUrgentOnly] = useState(false);
-    
-    const { token, user } = useStore();
+
+    const { token } = useStore();
     const navigate = useNavigate();
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
     useEffect(() => {
+        if (!token) return;
+        const controller = new AbortController();
+
         const fetchAppointments = async () => {
             try {
-                const { data } = await axios.get(`${API_URL}/appointments`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
+                const { data } = await cachedGet('/appointments', { ttlMs: 30000, signal: controller.signal });
                 setAppointments(data);
             } catch (error) {
-                console.error('Error fetching appointments:', error);
+                if (error.name !== 'AbortError' && error.name !== 'CanceledError') {
+                    console.error('Error fetching appointments:', error);
+                }
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             }
         };
+
         fetchAppointments();
+        return () => controller.abort();
     }, [token]);
 
     const handleStatusUpdate = async (id, status) => {
         try {
-            await axios.put(`${API_URL}/appointments/${id}/status`, { status }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            setAppointments(appointments.map(app => app._id === id ? { ...app, status } : app));
-        } catch (error) {
-            alert('Failed to update status');
+            await api.put(`/appointments/${id}/status`, { status });
+            invalidateApiCache('/appointments');
+            setAppointments((prev) => prev.map((app) => (app._id === id ? { ...app, status } : app)));
+        } catch (err) {
+            alert(err.response?.data?.message || 'Failed to update status');
         }
     };
 
     const handleCompleteSession = async (id, patientId) => {
         try {
-            await axios.put(`${API_URL}/appointments/${id}/status`, { status: 'completed' }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            
-            // Save patient ID in localStorage so Patient Logs page pre-selects them
-            localStorage.setItem('preselected_patient_id', patientId);
-            
-            // Redirect to patient logs page
+            await api.put(`/appointments/${id}/status`, { status: 'completed' });
+            invalidateApiCache('/appointments');
+            if (patientId) {
+                localStorage.setItem('preselected_patient_id', patientId);
+            }
             navigate('/doctor-patients');
-        } catch (error) {
-            alert('Failed to complete session');
+        } catch (err) {
+            alert(err.response?.data?.message || 'Failed to complete session');
         }
     };
 
-    // Calculate Statistics for Stat Ribbon
-    const totalAppointments = appointments.length;
-    const pendingCount = appointments.filter(app => app.status === 'pending').length;
-    const activeCount = appointments.filter(app => app.status === 'scheduled').length;
-    const urgentCount = appointments.filter(app => app.isUrgent && app.status !== 'cancelled' && app.status !== 'completed').length;
+    const stats = useMemo(() => {
+        let pendingCount = 0;
+        let activeCount = 0;
+        let urgentCount = 0;
 
-    // Filter appointments dynamically
-    const filteredAppointments = appointments.filter((app) => {
-        const patientName = app.patientId?.name?.toLowerCase() || '';
-        const patientNotes = app.patientNotes?.toLowerCase() || '';
-        const consultationType = app.consultationType?.toLowerCase() || '';
-        
-        const matchSearch = patientName.includes(searchTerm.toLowerCase()) ||
-                            patientNotes.includes(searchTerm.toLowerCase()) ||
-                            consultationType.includes(searchTerm.toLowerCase());
+        for (const app of appointments) {
+            if (app.status === 'pending') pendingCount += 1;
+            if (app.status === 'scheduled') activeCount += 1;
+            if (app.isUrgent && app.status !== 'cancelled' && app.status !== 'completed') urgentCount += 1;
+        }
 
-        const matchStatus = statusFilter === 'all' || app.status === statusFilter;
-        const matchUrgent = !urgentOnly || app.isUrgent;
+        return {
+            totalAppointments: appointments.length,
+            pendingCount,
+            activeCount,
+            urgentCount
+        };
+    }, [appointments]);
 
-        return matchSearch && matchStatus && matchUrgent;
-    });
+    const filteredAppointments = useMemo(() => {
+        const q = searchTerm.toLowerCase();
+        return appointments.filter((app) => {
+            const patientName = app.patientId?.name?.toLowerCase() || '';
+            const patientNotes = app.patientNotes?.toLowerCase() || '';
+            const consultationType = app.consultationType?.toLowerCase() || '';
+
+            const matchSearch = !q || patientName.includes(q) || patientNotes.includes(q) || consultationType.includes(q);
+            const matchStatus = statusFilter === 'all' || app.status === statusFilter;
+            const matchUrgent = !urgentOnly || app.isUrgent;
+
+            return matchSearch && matchStatus && matchUrgent;
+        });
+    }, [appointments, searchTerm, statusFilter, urgentOnly]);
 
     return (
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 font-inter transition-colors duration-300">
             <Navbar />
 
-            <div className="pt-40 pb-20 px-6 max-w-7xl mx-auto">
-                {/* Header Section */}
+            <div className="pt-28 pb-16 px-6 max-w-7xl mx-auto">
                 <div className="mb-10">
                     <div className="flex items-center gap-3 text-[var(--accent)] font-black text-xs uppercase tracking-[0.4em] mb-4">
                         <Activity size={14} /> Clinical Control Center
@@ -98,30 +111,26 @@ const DoctorDashboard = () => {
 
                 {/* Stats Ribbon */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                    <div className="bg-[var(--bg-card)] border border-white/5 rounded-3xl p-5 shadow-2xl relative overflow-hidden backdrop-blur-md">
-                        <div className="absolute top-0 right-0 w-24 h-24 bg-[var(--accent)]/5 rounded-full blur-2xl -mr-8 -mt-8"></div>
+                    <div className="bg-[var(--bg-card)] border border-white/5 rounded-3xl p-5 shadow-xl">
                         <div className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2">TOTAL APPOINTMENTS</div>
-                        <div className="text-3xl font-black text-[var(--text-main)] italic tracking-tighter">{totalAppointments}</div>
+                        <div className="text-3xl font-black text-[var(--text-main)] italic tracking-tighter">{stats.totalAppointments}</div>
                     </div>
-                    <div className="bg-[var(--bg-card)] border border-white/5 rounded-3xl p-5 shadow-2xl relative overflow-hidden backdrop-blur-md">
-                        <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full blur-2xl -mr-8 -mt-8"></div>
+                    <div className="bg-[var(--bg-card)] border border-white/5 rounded-3xl p-5 shadow-xl">
                         <div className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2">PENDING ACTIONS</div>
-                        <div className="text-3xl font-black text-amber-500 italic tracking-tighter">{pendingCount}</div>
+                        <div className="text-3xl font-black text-amber-500 italic tracking-tighter">{stats.pendingCount}</div>
                     </div>
-                    <div className="bg-[var(--bg-card)] border border-white/5 rounded-3xl p-5 shadow-2xl relative overflow-hidden backdrop-blur-md">
-                        <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 rounded-full blur-2xl -mr-8 -mt-8"></div>
+                    <div className="bg-[var(--bg-card)] border border-white/5 rounded-3xl p-5 shadow-xl">
                         <div className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2">ACTIVE SCHEDULES</div>
-                        <div className="text-3xl font-black text-blue-500 italic tracking-tighter">{activeCount}</div>
+                        <div className="text-3xl font-black text-blue-500 italic tracking-tighter">{stats.activeCount}</div>
                     </div>
-                    <div className="bg-[var(--bg-card)] border border-white/5 rounded-3xl p-5 shadow-2xl relative overflow-hidden backdrop-blur-md">
-                        <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-full blur-2xl -mr-8 -mt-8"></div>
+                    <div className="bg-[var(--bg-card)] border border-white/5 rounded-3xl p-5 shadow-xl">
                         <div className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-wider mb-2">URGENT TRIAGE</div>
-                        <div className="text-3xl font-black text-red-500 italic tracking-tighter">{urgentCount}</div>
+                        <div className="text-3xl font-black text-red-500 italic tracking-tighter">{stats.urgentCount}</div>
                     </div>
                 </div>
 
                 {/* Filters Console */}
-                <div className="bg-[var(--bg-card)] border border-white/5 rounded-[2rem] p-6 mb-8 shadow-2xl backdrop-blur-3xl flex flex-col md:flex-row gap-6 items-stretch md:items-center justify-between">
+                <div className="bg-[var(--bg-card)] border border-white/5 rounded-[2rem] p-6 mb-8 shadow-xl flex flex-col md:flex-row gap-6 items-stretch md:items-center justify-between">
                     <div className="relative flex-1">
                         <input
                             type="text"
@@ -134,7 +143,6 @@ const DoctorDashboard = () => {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-4">
-                        {/* Status Filter pills */}
                         <div className="flex flex-wrap bg-[var(--bg-accent)]/30 border border-white/5 p-1 rounded-2xl">
                             {['all', 'pending', 'scheduled', 'completed', 'cancelled'].map((status) => (
                                 <button
@@ -150,7 +158,6 @@ const DoctorDashboard = () => {
                             ))}
                         </div>
 
-                        {/* Urgent Toggle */}
                         <button
                             onClick={() => setUrgentOnly(!urgentOnly)}
                             className={`px-5 py-3 rounded-2xl text-[9px] font-black uppercase tracking-widest border transition-all flex items-center gap-2 ${urgentOnly
@@ -166,7 +173,7 @@ const DoctorDashboard = () => {
                 {/* Appointments Grid */}
                 {loading ? (
                     <div className="space-y-4">
-                        {[1, 2, 3].map(i => (
+                        {[1, 2, 3].map((i) => (
                             <div key={i} className="h-36 bg-[var(--bg-accent)]/20 animate-pulse rounded-3xl" />
                         ))}
                     </div>
@@ -174,8 +181,7 @@ const DoctorDashboard = () => {
                     <div className="grid gap-6">
                         {filteredAppointments.length > 0 ? (
                             filteredAppointments.map((app) => (
-                                <div key={app._id} className="group bg-[var(--bg-card)] border border-white/5 rounded-[2.5rem] p-8 shadow-2xl hover:border-[var(--accent)]/20 transition-all backdrop-blur-3xl relative overflow-hidden">
-                                    <div className="absolute top-0 right-0 w-32 h-32 bg-[var(--accent)]/5 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                                <div key={app._id} className="group bg-[var(--bg-card)] border border-white/5 rounded-3xl p-7 shadow-xl hover:border-[var(--accent)]/25 transition-colors relative overflow-hidden">
 
                                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 relative z-10">
                                         <div className="flex items-center gap-6">
@@ -214,7 +220,6 @@ const DoctorDashboard = () => {
                                                 {app.status}
                                             </div>
                                             <div className="flex flex-wrap gap-2 w-full justify-start md:justify-end">
-                                                {/* Approve / Reject pending appointments */}
                                                 {app.status === 'pending' && (
                                                     <>
                                                         <button
@@ -234,7 +239,6 @@ const DoctorDashboard = () => {
                                                     </>
                                                 )}
 
-                                                {/* Complete Active scheduled appointments */}
                                                 {app.status === 'scheduled' && (
                                                     <>
                                                         {app.meetingLink && (
@@ -257,7 +261,6 @@ const DoctorDashboard = () => {
                                                     </>
                                                 )}
 
-                                                {/* Direct patient logs access */}
                                                 <button
                                                     onClick={() => {
                                                         if (app.patientId?._id) {

@@ -5,6 +5,7 @@ export class TimerEngine {
         this.remainingMs = 0;
         this.totalDurationMs = 0;
         this.isRunning = false;
+        this.lastEmittedDecisecond = -1;
         this.onTick = onTick;
         this.onComplete = onComplete;
     }
@@ -13,6 +14,7 @@ export class TimerEngine {
         this.pause();
         this.totalDurationMs = seconds * 1000;
         this.remainingMs = this.totalDurationMs;
+        this.lastEmittedDecisecond = -1;
         this.updateTick();
     }
 
@@ -24,10 +26,12 @@ export class TimerEngine {
     }
 
     pause() {
+        if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+        }
         if (!this.isRunning) return;
         this.isRunning = false;
-        if (this.rafId) cancelAnimationFrame(this.rafId);
-        // Recalculate remaining based on actual drift-corrected time
         this.remainingMs = Math.max(0, this.endTime - Date.now());
     }
 
@@ -40,24 +44,30 @@ export class TimerEngine {
 
     updateTick() {
         const currentMs = this.getTime();
-        const progress = 1 - (currentMs / this.totalDurationMs);
-        this.onTick(currentMs, isNaN(progress) ? 0 : progress); // Handle 0 duration safety
+        const progress = this.totalDurationMs > 0 ? 1 - (currentMs / this.totalDurationMs) : 0;
+        this.onTick(currentMs, progress);
     }
 
     loop = () => {
         if (!this.isRunning) return;
 
         const currentMs = Math.max(0, this.endTime - Date.now());
-        const progress = 1 - (currentMs / this.totalDurationMs);
+        const decisecond = Math.ceil(currentMs / 100);
 
-        this.onTick(currentMs, isNaN(progress) ? 0 : progress);
+        // Emit store updates at ~10Hz instead of 60Hz to avoid unnecessary React renders
+        if (decisecond !== this.lastEmittedDecisecond || currentMs <= 0) {
+            this.lastEmittedDecisecond = decisecond;
+            const progress = this.totalDurationMs > 0 ? 1 - (currentMs / this.totalDurationMs) : 0;
+            this.onTick(currentMs, progress);
+        }
 
         if (currentMs <= 0) {
             this.isRunning = false;
             this.remainingMs = 0;
+            this.rafId = null;
             this.onComplete();
         } else {
             this.rafId = requestAnimationFrame(this.loop);
         }
-    }
+    };
 }

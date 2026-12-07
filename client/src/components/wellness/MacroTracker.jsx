@@ -10,7 +10,7 @@ const MacroTracker = ({ macros, meals = [], onDeleteMeal, caloriesGoal }) => {
     ];
 
     const currentCalories = data.reduce((acc, curr) => acc + curr.value, 0);
-    const percentage = Math.round((currentCalories / caloriesGoal) * 100);
+    const percentage = caloriesGoal > 0 ? Math.round((currentCalories / caloriesGoal) * 100) : 0;
 
     return (
         <div className="bg-[var(--bg-card)] border border-[var(--text-muted)]/10 rounded-[2.5rem] p-8 h-full flex flex-col shadow-2xl overflow-hidden">
@@ -37,6 +37,7 @@ const MacroTracker = ({ macros, meals = [], onDeleteMeal, caloriesGoal }) => {
                                 paddingAngle={8}
                                 dataKey="value"
                                 stroke="none"
+                                isAnimationActive={false}
                             >
                                 {data.map((entry, index) => (
                                     <Cell key={`cell-${index}`} fill={entry.color} />
@@ -73,7 +74,7 @@ const MacroTracker = ({ macros, meals = [], onDeleteMeal, caloriesGoal }) => {
                 {meals.length === 0 ? (
                     <div className="text-center py-6 border border-dashed border-[var(--text-muted)]/20 rounded-3xl">
                         <Utensils className="w-8 h-8 text-[var(--text-muted)]/20 mx-auto mb-2" />
-                        <p className="text-[0.6rem] text-[var(--text-muted)] font-black uppercase tracking-widest">Waitng for first meal...</p>
+                        <p className="text-[0.6rem] text-[var(--text-muted)] font-black uppercase tracking-widest">Waiting for first meal...</p>
                     </div>
                 ) : (
                     meals.map((meal) => (

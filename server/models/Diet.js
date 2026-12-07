@@ -29,4 +29,6 @@ const dietSchema = new mongoose.Schema({
     }]
 }, { timestamps: true });
 
+dietSchema.index({ userId: 1, date: -1 });
+
 module.exports = mongoose.model('Diet', dietSchema);

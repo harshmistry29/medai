@@ -11,7 +11,7 @@ const WorkoutScheduler = ({ activity = [], onAddWorkout, onDeleteWorkout }) => {
                 </h3>
                 <button
                     onClick={onAddWorkout}
-                    className="p-3 bg-[var(--accent)] hover:scale-110 text-white rounded-2xl transition-all shadow-lg shadow-[var(--accent)]/20"
+                    className="p-3 bg-[var(--accent)] hover:scale-105 text-[var(--accent-text)] rounded-2xl transition-transform shadow-lg shadow-[var(--accent)]/20"
                 >
                     <Plus size={20} />
                 </button>

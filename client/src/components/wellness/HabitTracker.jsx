@@ -17,18 +17,20 @@ const SUGGESTIONS = [
   { title: "Stretch Routine", category: "Exercise" }
 ];
 
+const loadSavedHabits = () => {
+  try {
+    const saved = localStorage.getItem('wellness_habits');
+    return saved ? JSON.parse(saved) : [];
+  } catch {
+    return [];
+  }
+};
+
 const HabitTracker = ({ onClose }) => {
-  const [habits, setHabits] = useState([]);
+  const [habits, setHabits] = useState(loadSavedHabits);
   const [newHabit, setNewHabit] = useState('');
   const [newCategory, setNewCategory] = useState('Medical');
   const [activeTab, setActiveTab] = useState('dashboard');
-
-  useEffect(() => {
-    const saved = localStorage.getItem('wellness_habits');
-    if (saved) {
-      setHabits(JSON.parse(saved));
-    }
-  }, []);
 
   useEffect(() => {
     localStorage.setItem('wellness_habits', JSON.stringify(habits));
@@ -166,7 +168,7 @@ const HabitTracker = ({ onClose }) => {
               <option value="Exercise">Exercise</option>
               <option value="Other">Other</option>
             </select>
-            <button type="submit" className="px-6 py-4 bg-[var(--accent)] text-white font-black rounded-2xl shadow-lg shadow-[var(--accent)]/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2">
+            <button type="submit" className="px-6 py-4 bg-[var(--accent)] text-[var(--accent-text)] font-black rounded-2xl shadow-lg shadow-[var(--accent)]/20 hover:scale-105 active:scale-95 transition-transform flex items-center gap-2">
               <Plus size={20} /> Add
             </button>
           </form>

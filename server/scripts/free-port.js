@@ -45,7 +45,7 @@ try {
         }
 
         runPowerShell(`Stop-Process -Id ${pid} -Force`);
-        console.log(`Stopped stale HealthSense AI server process on port ${port} (PID ${pid}).`);
+        console.log(`Stopped stale MedAI server process on port ${port} (PID ${pid}).`);
     }
 } catch (error) {
     if (error.code === 'EPERM' || error.code === 'EACCES') {

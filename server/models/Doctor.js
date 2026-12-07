@@ -25,4 +25,7 @@ const doctorSchema = new mongoose.Schema({
     }]
 }, { timestamps: true });
 
+doctorSchema.index({ userId: 1 }, { unique: true });
+doctorSchema.index({ isApproved: 1, specialty: 1 });
+
 module.exports = mongoose.model('Doctor', doctorSchema);
