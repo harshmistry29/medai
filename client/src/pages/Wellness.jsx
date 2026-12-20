@@ -613,19 +613,19 @@ const Wellness = () => {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Calories</label>
-                                    <input name="calories" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                    <input name="calories" type="number" min="0" max="10000" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
                                 </div>
                                 <div>
                                     <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Protein (g)</label>
-                                    <input name="protein" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                    <input name="protein" type="number" min="0" max="500" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
                                 </div>
                                 <div>
                                     <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Carbs (g)</label>
-                                    <input name="carbs" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                    <input name="carbs" type="number" min="0" max="1000" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
                                 </div>
                                 <div>
                                     <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Fats (g)</label>
-                                    <input name="fats" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                    <input name="fats" type="number" min="0" max="500" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
                                 </div>
                             </div>
                             <div className="flex gap-4 mt-8">
@@ -671,11 +671,11 @@ const Wellness = () => {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Duration (min)</label>
-                                    <input name="duration" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                    <input name="duration" type="number" min="0" max="1440" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
                                 </div>
                                 <div>
                                     <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest block mb-2">Burned (kcal)</label>
-                                    <input name="caloriesBurned" type="number" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
+                                    <input name="caloriesBurned" type="number" min="0" max="10000" required className="w-full bg-[var(--bg-accent)] border border-[var(--border-color)] rounded-2xl p-4 text-[var(--text-main)] focus:ring-2 focus:ring-[var(--accent)] outline-none" placeholder="0" />
                                 </div>
                             </div>
                             <div>

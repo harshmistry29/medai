@@ -413,7 +413,7 @@ const DoctorSearch = () => {
                                                 {formatDoctorName(selectedDoctor.userId?.name)}
                                             </div>
                                             <div className="text-[0.65rem] font-black text-[var(--accent)] uppercase tracking-[0.2em] mt-0.5">
-                                                {selectedDoctor.specialty} • Unverified Demo
+                                                {selectedDoctor.specialty} • {selectedDoctor.isApproved ? 'Verified Specialist' : 'Pending Verification'}
                                             </div>
                                         </div>
                                     </div>

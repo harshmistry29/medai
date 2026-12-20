@@ -174,8 +174,12 @@ const classifyGeminiError = (error) => {
     const message = String(error?.message || error || '');
     const lower = message.toLowerCase();
 
+    if (lower.includes('no gemini api keys are configured')) {
+        return 'missing_key';
+    }
+
     if (
-        message.includes('404') ||
+        /\b404\b/.test(message) ||
         lower.includes('is not found for api version') ||
         lower.includes('not supported for generatecontent')
     ) {
@@ -183,24 +187,23 @@ const classifyGeminiError = (error) => {
     }
 
     if (
-        message.includes('401') ||
-        message.includes('403') ||
+        /\b401\b/.test(message) ||
+        /\b403\b/.test(message) ||
         lower.includes('api key not valid') ||
         lower.includes('api_key_invalid') ||
-        lower.includes('permission denied')
+        lower.includes('unauthenticated') ||
+        lower.includes('permission denied') ||
+        lower.includes('permission_denied')
     ) {
         return 'invalid_key';
     }
 
-    if (message.includes('429') || lower.includes('quota') || lower.includes('resource_exhausted')) {
+    if (/\b429\b/.test(message) || lower.includes('quota') || lower.includes('resource_exhausted')) {
         return 'quota';
     }
 
     if (
-        message.includes('500') ||
-        message.includes('502') ||
-        message.includes('503') ||
-        message.includes('504') ||
+        /\b50[0234]\b/.test(message) ||
         lower.includes('fetch failed') ||
         lower.includes('timeout') ||
         lower.includes('econn') ||
@@ -269,21 +272,38 @@ const withTimeout = (promise, timeoutMs, label) => {
 };
 
 const formatGeminiContents = (history, userMessage) => {
-    const contents = [];
+    const rawTurns = [];
     if (Array.isArray(history)) {
         for (const item of history.slice(-10)) {
             const text = String(item?.text || item?.content || '').trim();
             if (!text) continue;
-            contents.push({
+            rawTurns.push({
                 role: item.role === 'user' ? 'user' : 'model',
-                parts: [{ text }]
+                text
             });
         }
     }
-    contents.push({
-        role: 'user',
-        parts: [{ text: String(userMessage ?? '').trim() }]
-    });
+
+    // Gemini expects conversation turns to begin with a 'user' message
+    while (rawTurns.length > 0 && rawTurns[0].role !== 'user') {
+        rawTurns.shift();
+    }
+
+    const currentText = String(userMessage ?? '').trim();
+    if (currentText) {
+        rawTurns.push({ role: 'user', text: currentText });
+    }
+
+    // Merge adjacent same-role turns so alternating role contract is always respected
+    const contents = [];
+    for (const turn of rawTurns) {
+        const last = contents[contents.length - 1];
+        if (last && last.role === turn.role) {
+            last.parts[0].text += `\n\n${turn.text}`;
+        } else {
+            contents.push({ role: turn.role, parts: [{ text: turn.text }] });
+        }
+    }
     return contents;
 };
 
@@ -470,9 +490,24 @@ const talkToAI = (systemPrompt, userMessage, isJson = false, modelName = null, o
     return talkToGemini(systemPrompt, userMessage, isJson, modelName, options);
 };
 
+const getGeminiStatus = () => {
+    const { keys, config } = getEnvSnapshot();
+    const models = getGeminiModels(null, config.models);
+    return {
+        configured: keys.length > 0,
+        keyCount: keys.length,
+        models
+    };
+};
+
+const isGeminiConfigured = () => getGeminiStatus().configured;
+
 module.exports = {
     talkToAI,
     talkToGemini,
     streamGemini,
-    _internal: { classifyGeminiError, getGeminiModels, parseJsonResponse, cleanModelText }
+    getGeminiStatus,
+    isGeminiConfigured,
+    classifyGeminiError,
+    _internal: { classifyGeminiError, getGeminiModels, parseJsonResponse, cleanModelText, formatGeminiContents }
 };

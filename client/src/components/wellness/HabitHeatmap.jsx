@@ -84,10 +84,15 @@ const HabitHeatmap = ({ habits }) => {
 
   const handleMouseEnter = (e, dayData) => {
     const rect = e.currentTarget.getBoundingClientRect();
+    const tooltipHalfW = 130;
+    const rawX = rect.left + rect.width / 2;
+    const clampedX = Math.max(tooltipHalfW + 12, Math.min(window.innerWidth - tooltipHalfW - 12, rawX));
+    const showBelow = rect.top < 160;
     setTooltip({
       visible: true,
-      x: rect.left + rect.width / 2,
-      y: rect.top - 10,
+      x: clampedX,
+      y: showBelow ? rect.bottom + 12 : rect.top - 10,
+      below: showBelow,
       dateFormatted: dayData.dateFormatted,
       completedHabits: dayData.completedHabits,
       uncompletedHabits: dayData.uncompletedHabits,
@@ -138,8 +143,8 @@ const HabitHeatmap = ({ habits }) => {
 
       {tooltip.visible && (
         <div
-          className="fixed z-[9999] bg-[var(--bg-card)] border border-[var(--text-muted)]/20 shadow-2xl p-4 rounded-2xl min-w-[240px] pointer-events-none transform -translate-x-1/2 -translate-y-full"
-          style={{ top: tooltip.y - 10, left: tooltip.x }}
+          className={`fixed z-[9999] bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl p-4 rounded-2xl w-[260px] pointer-events-none transform -translate-x-1/2 ${tooltip.below ? '' : '-translate-y-full'}`}
+          style={{ top: tooltip.y, left: tooltip.x }}
         >
           <div className="font-bold text-[var(--text-main)] mb-1">{tooltip.dateFormatted}</div>
           <div className="text-xs text-[var(--text-muted)] mb-3">{tooltip.count} habit{tooltip.count !== 1 ? 's' : ''} completed</div>

@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'r
 import useStore, { getHomeRouteForRole } from './store/useStore';
 import { setUnauthorizedHandler } from './utils/api';
 import { routePreloaders } from './utils/routes';
+import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 
 const Login = lazy(routePreloaders['/login']);
@@ -74,33 +75,35 @@ const App = () => {
   }, [checkAuth]);
 
   return (
-    <Router>
-      <AuthBridge />
-      <Suspense fallback={<RouteLoader />}>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
-          <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+    <ErrorBoundary>
+      <Router>
+        <AuthBridge />
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+            <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
 
-          {/* Patient Routes */}
-          <Route path="/ai-check" element={<RoleRoute allowedRoles={['patient']}><AISymptomCheck /></RoleRoute>} />
-          <Route path="/doctors" element={<RoleRoute allowedRoles={['patient']}><DoctorSearch /></RoleRoute>} />
-          <Route path="/dashboard" element={<RoleRoute allowedRoles={['patient']}><Dashboard /></RoleRoute>} />
-          <Route path="/wellness" element={<RoleRoute allowedRoles={['patient']}><Wellness /></RoleRoute>} />
-          <Route path="/gym" element={<RoleRoute allowedRoles={['patient']}><GymRoutine /></RoleRoute>} />
+            {/* Patient Routes */}
+            <Route path="/ai-check" element={<RoleRoute allowedRoles={['patient']}><AISymptomCheck /></RoleRoute>} />
+            <Route path="/doctors" element={<RoleRoute allowedRoles={['patient']}><DoctorSearch /></RoleRoute>} />
+            <Route path="/dashboard" element={<RoleRoute allowedRoles={['patient']}><Dashboard /></RoleRoute>} />
+            <Route path="/wellness" element={<RoleRoute allowedRoles={['patient']}><Wellness /></RoleRoute>} />
+            <Route path="/gym" element={<RoleRoute allowedRoles={['patient']}><GymRoutine /></RoleRoute>} />
 
-          {/* Doctor Routes */}
-          <Route path="/doctor-dashboard" element={<RoleRoute allowedRoles={['doctor']}><DoctorDashboard /></RoleRoute>} />
-          <Route path="/doctor-patients" element={<RoleRoute allowedRoles={['doctor']}><DoctorPatients /></RoleRoute>} />
+            {/* Doctor Routes */}
+            <Route path="/doctor-dashboard" element={<RoleRoute allowedRoles={['doctor']}><DoctorDashboard /></RoleRoute>} />
+            <Route path="/doctor-patients" element={<RoleRoute allowedRoles={['doctor']}><DoctorPatients /></RoleRoute>} />
 
-          {/* Admin Routes */}
-          <Route path="/admin" element={<RoleRoute allowedRoles={['admin']}><AdminDashboard /></RoleRoute>} />
+            {/* Admin Routes */}
+            <Route path="/admin" element={<RoleRoute allowedRoles={['admin']}><AdminDashboard /></RoleRoute>} />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        {user && <MediBot />}
-      </Suspense>
-    </Router>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          {user && <MediBot />}
+        </Suspense>
+      </Router>
+    </ErrorBoundary>
   );
 };
 

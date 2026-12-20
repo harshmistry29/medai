@@ -9,7 +9,9 @@ const MacroTracker = ({ macros, meals = [], onDeleteMeal, caloriesGoal }) => {
         { name: 'Fats', value: (macros.fats || 0) * 9, color: '#F59E0B' },
     ];
 
-    const currentCalories = data.reduce((acc, curr) => acc + curr.value, 0);
+    const macroCalories = data.reduce((acc, curr) => acc + curr.value, 0);
+    const mealCalories = meals.reduce((acc, m) => acc + Number(m.calories || 0), 0);
+    const currentCalories = Math.round(mealCalories > 0 ? mealCalories : macroCalories);
     const percentage = caloriesGoal > 0 ? Math.round((currentCalories / caloriesGoal) * 100) : 0;
 
     return (
@@ -44,8 +46,15 @@ const MacroTracker = ({ macros, meals = [], onDeleteMeal, caloriesGoal }) => {
                                 ))}
                             </Pie>
                             <Tooltip
-                                contentStyle={{ backgroundColor: 'var(--bg-card)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '1rem', fontSize: '10px' }}
-                                itemStyle={{ color: '#fff' }}
+                                contentStyle={{
+                                    backgroundColor: 'var(--bg-card)',
+                                    border: '1px solid var(--border-color)',
+                                    borderRadius: '1rem',
+                                    fontSize: '11px',
+                                    color: 'var(--text-main)'
+                                }}
+                                itemStyle={{ color: 'var(--text-main)' }}
+                                labelStyle={{ color: 'var(--text-muted)' }}
                             />
                         </PieChart>
                     </ResponsiveContainer>

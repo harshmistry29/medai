@@ -134,6 +134,30 @@ test('gemini helpers: preserves inner code fences while unwrapping outer fence',
     assert.equal(geminiInternal.cleanModelText(withInner), withInner);
 });
 
+test('gemini helpers: formatGeminiContents starts with user and merges same-role turns', () => {
+    const contents = geminiInternal.formatGeminiContents(
+        [
+            { role: 'bot', text: 'Welcome!' },
+            { role: 'user', text: 'Hi' },
+            { role: 'user', text: 'Also headache' },
+            { role: 'bot', text: 'Tell me more' }
+        ],
+        'Started today'
+    );
+    assert.equal(contents[0].role, 'user');
+    assert.equal(contents[0].parts[0].text, 'Hi\n\nAlso headache');
+    assert.equal(contents[1].role, 'model');
+    assert.equal(contents[2].role, 'user');
+    assert.equal(contents[2].parts[0].text, 'Started today');
+});
+
+test('gemini helpers: classifyGeminiError distinguishes missing_key, invalid_key, quota, and avoids digit false positives', () => {
+    assert.equal(geminiInternal.classifyGeminiError(new Error('No Gemini API keys are configured in server/.env')), 'missing_key');
+    assert.equal(geminiInternal.classifyGeminiError(new Error('[403] PERMISSION_DENIED API_KEY_INVALID')), 'invalid_key');
+    assert.equal(geminiInternal.classifyGeminiError(new Error('[429] RESOURCE_EXHAUSTED quota')), 'quota');
+    assert.equal(geminiInternal.classifyGeminiError(new Error('Request id 14032 failed unexpectedly')), 'fatal');
+});
+
 test('aiPredictor enrichPrediction: uses real score & returns topPredictions', () => {
     const enriched = mlInternal.enrichPrediction({
         disease: 'Fungal infection',
