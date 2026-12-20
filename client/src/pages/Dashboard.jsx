@@ -10,6 +10,7 @@ import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts';
 import useStore from '../store/useStore';
+import { generatePrescriptionPDF } from '../utils/pdfReports';
 
 const CHART_METRICS = [
     { id: 'bloodSugar', label: 'Blood Sugar (mg/dL)' },
@@ -85,52 +86,7 @@ const Dashboard = () => {
 
     const handleDownloadPrescription = async (app) => {
         if (!app?.prescription) return;
-        const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
-            import('jspdf'),
-            import('jspdf-autotable')
-        ]);
-
-        const doc = new jsPDF();
-        doc.setFillColor(37, 99, 235);
-        doc.rect(0, 0, 210, 38, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(22);
-        doc.setFont('helvetica', 'bold');
-        doc.text('MEDAI DIGITAL PRESCRIPTION', 20, 22);
-        doc.setFontSize(10);
-        doc.text(`Issued: ${new Date(app.prescription.issuedAt || app.updatedAt || Date.now()).toLocaleString()}`, 20, 30);
-
-        doc.setTextColor(40, 40, 40);
-        doc.setFontSize(11);
-        doc.text(`Patient: ${user?.name || 'Patient'}`, 20, 52);
-        doc.text(`Doctor: ${formatDoctorTitle(app.doctorId?.userId?.name)} (${app.doctorId?.specialty || 'General'})`, 20, 60);
-        doc.text(`Consultation Date: ${new Date(app.date).toLocaleDateString()} • ${app.slot}`, 20, 68);
-        doc.text(`Diagnosis: ${app.prescription.diagnosis || 'See advice below'}`, 20, 78, { maxWidth: 170 });
-
-        const meds = (app.prescription.medicines || []).map((m) => [m.name || '', m.dosage || '', m.duration || '']);
-        if (meds.length > 0) {
-            autoTable(doc, {
-                startY: 92,
-                head: [['Medicine', 'Dosage', 'Duration']],
-                body: meds,
-                headStyles: { fillColor: [37, 99, 235] },
-                theme: 'grid'
-            });
-        }
-
-        const afterTableY = meds.length > 0 ? (doc.lastAutoTable?.finalY || 120) + 12 : 98;
-        if (app.prescription.advice) {
-            doc.setFontSize(11);
-            doc.text('Advice:', 20, afterTableY);
-            doc.setFontSize(10);
-            doc.text(app.prescription.advice, 20, afterTableY + 8, { maxWidth: 170 });
-        }
-        if (app.prescription.followUpDate) {
-            doc.setFontSize(10);
-            doc.text(`Follow-up Date: ${app.prescription.followUpDate}`, 20, afterTableY + 32);
-        }
-
-        doc.save(`MedAI_Prescription_${app._id.slice(-6)}.pdf`);
+        await generatePrescriptionPDF({ appointment: app, patientUser: user });
     };
 
     const latestMetrics = useMemo(() => {

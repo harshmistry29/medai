@@ -2,6 +2,8 @@ import React, { useState, useMemo, useCallback, useRef, useEffect, memo } from '
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import api from '../utils/api';
+import useStore from '../store/useStore';
+import { generateAssessmentReportPDF } from '../utils/pdfReports';
 import {
     X, Zap, Search, CheckCircle2, AlertCircle, RefreshCcw,
     Download, Activity, Pill, Utensils, Stethoscope, Brain, Calendar,
@@ -37,6 +39,7 @@ const SymptomButton = memo(({ item, isSelected, onToggle }) => (
 
 const AISymptomCheck = () => {
     const navigate = useNavigate();
+    const user = useStore((s) => s.user);
     const [selectedSymptoms, setSelectedSymptoms] = useState([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(false);
@@ -123,68 +126,29 @@ const AISymptomCheck = () => {
 
     const generatePDF = async () => {
         if (!mlPredictionResult) return;
-        const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
-            import('jspdf'),
-            import('jspdf-autotable')
-        ]);
-
-        const doc = new jsPDF();
-        const timestamp = new Date().toLocaleString();
-
-        doc.setFillColor(37, 99, 235);
-        doc.rect(0, 0, 210, 40, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(26);
-        doc.setFont('helvetica', 'bold');
-        doc.text('MEDAI CLINICAL REPORT', 20, 25);
-        doc.setFontSize(10);
-        doc.text(`Symptom Assessment | Generated: ${timestamp}`, 20, 33);
-
-        doc.setTextColor(50, 50, 50);
-        doc.setFontSize(14);
-        doc.text('1. CLINICAL SUMMARY', 20, 55);
-        doc.line(20, 58, 190, 58);
-        doc.setFontSize(11);
-        doc.text('Primary Symptoms:', 20, 68);
-        doc.text(selectedSymptoms.map(formatSymptomLabel).join(', '), 75, 68, { maxWidth: 115 });
-
-        doc.setFillColor(248, 250, 252);
-        doc.rect(20, 78, 170, 28, 'F');
-        doc.setDrawColor(37, 99, 235);
-        doc.rect(20, 78, 170, 28, 'D');
-        doc.setFontSize(10);
-        doc.setTextColor(100, 100, 100);
-        doc.text(`TOP SCREENING MATCH (${mlPredictionResult.confidence || 0}% relative score)`, 25, 86);
-        doc.setFontSize(16);
-        doc.setTextColor(37, 99, 235);
-        doc.text(mlPredictionResult.prediction.toUpperCase(), 25, 98);
-
-        doc.setTextColor(50, 50, 50);
-        doc.setFontSize(12);
-        doc.text('2. CONDITION OVERVIEW', 20, 120);
-        doc.line(20, 123, 190, 123);
-        doc.setFontSize(10);
-        doc.text(mlPredictionResult.description, 20, 130, { maxWidth: 170 });
-
-        const topDiff = (mlPredictionResult.topPredictions || [])
-            .map((t) => `${t.disease} (${t.confidence}%)`)
-            .join(', ');
-
-        autoTable(doc, {
-            startY: 165,
-            head: [['Category', 'Details']],
-            body: [
-                ['Top Differential Matches', topDiff || mlPredictionResult.prediction],
-                ['Precautions', (mlPredictionResult.precautions || []).join(', ')],
-                ['Medications', mlPredictionResult.medications?.join(', ') || 'Consult doctor'],
-                ['Dietary Plan', mlPredictionResult.diets?.join(', ') || 'Balanced diet'],
-                ['Workouts', mlPredictionResult.workouts?.join(', ') || 'Rest']
-            ],
-            headStyles: { fillColor: [37, 99, 235] },
-            theme: 'grid'
+        await generateAssessmentReportPDF({
+            result: mlPredictionResult,
+            symptoms: selectedSymptoms,
+            user
         });
+    };
 
-        doc.save(`MedAI_Report_${Date.now()}.pdf`);
+    const handleDownloadHistoryPDF = async (log) => {
+        await generateAssessmentReportPDF({
+            result: {
+                logId: log._id,
+                prediction: log.prediction,
+                confidence: log.confidence,
+                topPredictions: log.topPredictions || [],
+                matchedSymptoms: log.symptoms || [],
+                unmatchedSymptoms: log.unmatchedSymptoms || [],
+                emergencyFlag: Boolean(log.emergencyFlag),
+                emergencyMessage: log.emergencyMessage || ''
+            },
+            symptoms: log.symptoms || [],
+            user,
+            createdAt: log.createdAt
+        });
     };
 
     const handleBookFromDiagnosis = (condition = null, syms = null) => {
@@ -475,12 +439,21 @@ const AISymptomCheck = () => {
                                             )}
                                         </div>
                                     </div>
-                                    <button
-                                        onClick={() => handleBookFromDiagnosis(log.prediction, log.symptoms || [])}
-                                        className="w-full py-2 rounded-xl bg-[var(--accent)]/15 hover:bg-[var(--accent)] hover:text-[var(--accent-text)] text-[var(--accent)] text-[11px] font-black uppercase tracking-wider transition-all"
-                                    >
-                                        Book Doctor for This
-                                    </button>
+                                    <div className="flex gap-2">
+                                        <button
+                                            onClick={() => handleBookFromDiagnosis(log.prediction, log.symptoms || [])}
+                                            className="flex-1 py-2 rounded-xl bg-[var(--accent)]/15 hover:bg-[var(--accent)] hover:text-[var(--accent-text)] text-[var(--accent)] text-[11px] font-black uppercase tracking-wider transition-all"
+                                        >
+                                            Book Doctor
+                                        </button>
+                                        <button
+                                            onClick={() => handleDownloadHistoryPDF(log)}
+                                            className="px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-[var(--accent)] text-[var(--text-main)] transition-all"
+                                            title="Download Assessment PDF"
+                                        >
+                                            <Download size={14} />
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
