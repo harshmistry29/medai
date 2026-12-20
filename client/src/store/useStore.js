@@ -84,6 +84,23 @@ const useStore = create((set) => ({
         }
     },
 
+    completeOAuthLogin: async (code) => {
+        set({ loading: true, error: null });
+        try {
+            clearStoredSession();
+            const { data } = await api.post('/auth/oauth/exchange', { code });
+            const { token, ...user } = data;
+            localStorage.setItem('user', JSON.stringify(user));
+            if (token) localStorage.setItem('token', token);
+            set({ user, token: token || null, loading: false, authChecked: true, error: null });
+            return { ok: true, user };
+        } catch (error) {
+            const message = error.response?.data?.message || 'Social sign-in failed. Please try again.';
+            set({ error: message, loading: false });
+            return { ok: false, error: message };
+        }
+    },
+
     logout: async () => {
         const theme = localStorage.getItem('theme') || 'midnight';
         try {
