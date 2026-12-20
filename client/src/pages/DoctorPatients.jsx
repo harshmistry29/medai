@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Navbar from '../components/Navbar';
 import api, { cachedGet, invalidateApiCache } from '../utils/api';
+import { renderSafeMarkdown } from '../utils/markdown';
 import { Activity, User, Calendar, Clock, Sparkles, Plus, Search, Heart, Thermometer, ShieldAlert, ChevronRight, Scale, Droplet, Wind, X } from 'lucide-react';
 import useStore from '../store/useStore';
 
@@ -18,27 +19,6 @@ const INITIAL_FORM_DATA = {
     weight: '',
     height: '',
     notes: ''
-};
-
-const escapeHtml = (str) =>
-    String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-
-const parseMarkdown = (text) => {
-    if (!text) return '';
-    let html = escapeHtml(text).replace(/^ANSWER:\s*/i, '');
-    html = html.replace(/^### (.*$)/gim, '<h4 class="text-base font-black text-[var(--text-main)] mt-6 mb-2 uppercase italic tracking-wider border-l-4 border-[var(--accent)] pl-3">$1</h4>');
-    html = html.replace(/^## (.*$)/gim, '<h3 class="text-xl font-black text-[var(--accent)] mt-8 mb-3 uppercase italic">$1</h3>');
-    html = html.replace(/^# (.*$)/gim, '<h2 class="text-2xl font-black text-[var(--text-main)] mt-10 mb-4 uppercase italic">$1</h2>');
-    html = html.replace(/\*\*(.*?)\*\*/g, '<strong class="font-black text-[var(--text-main)]">$1</strong>');
-    html = html.replace(/^\s*-\s*(.*$)/gim, '<li class="ml-6 list-disc text-sm text-[var(--text-main)]/90 mb-2 font-medium">$1</li>');
-    html = html.replace(/\n\n/g, '</p><p class="text-sm text-[var(--text-main)]/80 leading-relaxed mb-4">');
-    html = html.replace(/\n/g, '<br />');
-    return `<p class="text-sm text-[var(--text-main)]/80 leading-relaxed mb-4">${html}</p>`;
 };
 
 const getBpStatus = (sys, dia) => {
@@ -169,7 +149,7 @@ const DoctorPatients = () => {
 
     const latest = sortedMetrics[0] || null;
 
-    const renderedAiReport = useMemo(() => parseMarkdown(aiReport), [aiReport]);
+    const renderedAiReport = useMemo(() => renderSafeMarkdown(aiReport), [aiReport]);
 
     const handleInputChange = (e) => {
         setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));

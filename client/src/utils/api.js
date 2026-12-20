@@ -1,15 +1,48 @@
 import axios from 'axios';
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+// Use VITE_API_URL when explicitly set; otherwise rely on same-origin /api (Vite dev proxy or reverse proxy)
+export const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 const api = axios.create({
     baseURL: API_URL,
-    timeout: 30000
+    timeout: 30000,
+    withCredentials: true
 });
 
+const MAX_CACHE_ENTRIES = 120;
 const responseCache = new Map();
 const inFlightRequests = new Map();
 let cacheEpoch = 0;
+let onUnauthorizedHandler = null;
+
+export const setUnauthorizedHandler = (handler) => {
+    onUnauthorizedHandler = typeof handler === 'function' ? handler : null;
+};
+
+const getSessionCacheScope = () => {
+    try {
+        const raw = localStorage.getItem('user');
+        if (!raw) return 'anon';
+        const parsed = JSON.parse(raw);
+        return parsed?._id || 'anon';
+    } catch {
+        return 'anon';
+    }
+};
+
+const pruneCache = () => {
+    const now = Date.now();
+    for (const [key, entry] of responseCache.entries()) {
+        if (entry.expiresAt <= now) {
+            responseCache.delete(key);
+        }
+    }
+    while (responseCache.size >= MAX_CACHE_ENTRIES) {
+        const oldestKey = responseCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        responseCache.delete(oldestKey);
+    }
+};
 
 export const clearApiCache = () => {
     cacheEpoch += 1;
@@ -20,12 +53,12 @@ export const clearApiCache = () => {
 export const invalidateApiCache = (prefix) => {
     cacheEpoch += 1;
     for (const key of responseCache.keys()) {
-        if (key.startsWith(prefix)) {
+        if (key.includes(`::${prefix}`)) {
             responseCache.delete(key);
         }
     }
     for (const key of inFlightRequests.keys()) {
-        if (key.startsWith(prefix)) {
+        if (key.includes(`::${prefix}`)) {
             inFlightRequests.delete(key);
         }
     }
@@ -33,7 +66,7 @@ export const invalidateApiCache = (prefix) => {
 
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
-    if (token && !config.headers.Authorization) {
+    if (token && token !== 'null' && token !== 'undefined' && !config.headers.Authorization) {
         config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -42,11 +75,20 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        const status = error.response?.status;
+        const requestUrl = String(error.config?.url || '');
+        const isAuthCheck = requestUrl.includes('/auth/login')
+            || requestUrl.includes('/auth/register')
+            || requestUrl.includes('/auth/me')
+            || requestUrl.includes('/auth/logout');
+
+        if (status === 401 && !isAuthCheck) {
             localStorage.removeItem('user');
             localStorage.removeItem('token');
             clearApiCache();
-            if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
+            if (onUnauthorizedHandler) {
+                onUnauthorizedHandler();
+            } else if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
                 window.location.href = '/login?expired=true';
             }
         }
@@ -82,16 +124,19 @@ const raceWithAbort = (promise, signal) => {
 
 /**
  * Deduplicates concurrent identical GET requests (including React StrictMode double mounts)
- * and serves fresh cached responses within `ttlMs`.
+ * and serves fresh cached responses within `ttlMs` without placing raw JWTs in memory keys.
  */
 export const cachedGet = async (url, { ttlMs = 30000, params, signal, force = false } = {}) => {
-    const tokenKey = localStorage.getItem('token') || 'anon';
-    const key = `${url}::${tokenKey}::${buildCacheKey(url, params)}`;
+    const scope = getSessionCacheScope();
+    const key = `${scope}::${buildCacheKey(url, params)}`;
 
     if (!force) {
         const cached = responseCache.get(key);
         if (cached && cached.expiresAt > Date.now()) {
             return { data: cached.data, fromCache: true };
+        }
+        if (cached) {
+            responseCache.delete(key);
         }
     }
 
@@ -101,6 +146,7 @@ export const cachedGet = async (url, { ttlMs = 30000, params, signal, force = fa
         requestPromise = api.get(url, { params })
             .then((res) => {
                 if (requestEpoch === cacheEpoch) {
+                    pruneCache();
                     responseCache.set(key, {
                         data: res.data,
                         expiresAt: Date.now() + ttlMs
