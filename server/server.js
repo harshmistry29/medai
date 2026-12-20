@@ -12,43 +12,65 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
-// Lightweight zero-dependency gzip compression for JSON/text responses >= 1KB
-const compressResponses = (req, res, next) => {
-    const acceptEncoding = req.headers['accept-encoding'] || '';
-    if (!acceptEncoding.includes('gzip') || req.method === 'HEAD') {
+// Standard HTTP security headers (zero-dependency Helmet essentials)
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+});
+
+// Safe gzip compression for JSON payloads >= 1KB (respects Accept-Encoding q=0 and SSE)
+const compressJsonResponses = (req, res, next) => {
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    const acceptsGzip = /\bgzip\b(?!\s*;\s*q\s*=\s*0(?:\.0+)?\b)/i.test(acceptEncoding);
+    if (!acceptsGzip || req.method === 'HEAD') {
         return next();
     }
 
     const originalJson = res.json.bind(res);
     res.json = (body) => {
-        if (body === undefined || res.headersSent) {
+        if (body === undefined || res.headersSent || res.getHeader('Content-Encoding')) {
             return originalJson(body);
         }
 
-        const serialized = JSON.stringify(body);
+        const contentType = String(res.getHeader('Content-Type') || '');
+        if (contentType.includes('text/event-stream')) {
+            return originalJson(body);
+        }
+
+        let serialized;
+        try {
+            serialized = JSON.stringify(body);
+        } catch {
+            return originalJson(body);
+        }
+
         if (!serialized || serialized.length < 1024) {
             return originalJson(body);
         }
 
-        zlib.gzip(Buffer.from(serialized, 'utf8'), (err, compressed) => {
-            if (err || res.headersSent) {
-                return originalJson(body);
-            }
+        const payload = Buffer.from(serialized, 'utf8');
+        try {
+            const compressed = zlib.gzipSync(payload);
             res.setHeader('Content-Encoding', 'gzip');
             res.setHeader('Vary', 'Accept-Encoding');
             res.setHeader('Content-Type', 'application/json; charset=utf-8');
             return res.send(compressed);
-        });
-        return res;
+        } catch {
+            return originalJson(body);
+        }
     };
 
     return next();
 };
 
-app.use(compressResponses);
-app.use(express.json({ limit: '2mb' }));
-app.use(express.urlencoded({ limit: '2mb', extended: true }));
+app.use(compressJsonResponses);
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use(cookieParser());
 
 // Flexible CORS for development & configured client origin
@@ -56,19 +78,25 @@ const allowedOrigins = [
     'http://localhost:5173',
     'http://localhost:5174',
     'http://localhost:5175',
+    'http://127.0.0.1:5173',
     process.env.CLIENT_URL
-].filter(Boolean).map((url) => url.replace(/\/$/, ''));
+]
+    .filter(Boolean)
+    .flatMap((raw) => String(raw).split(','))
+    .map((url) => url.trim().replace(/\/$/, ''))
+    .filter(Boolean);
 
 const corsOptions = {
     origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
         }
+        const err = new Error('Origin not allowed by CORS');
+        err.status = 403;
+        return callback(err);
     },
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
 };
 app.use(cors(corsOptions));
@@ -92,6 +120,10 @@ const healthRoutes = require('./routes/health');
 
 // Database Connection
 const connectDB = async () => {
+    if (!process.env.MONGODB_URI) {
+        console.error('MONGODB_URI is not set in server/.env');
+        return;
+    }
     try {
         const conn = await mongoose.connect(process.env.MONGODB_URI, {
             maxPoolSize: 10,
@@ -101,20 +133,19 @@ const connectDB = async () => {
         doctorRoutes.warmDoctorsCache();
     } catch (err) {
         console.error('MongoDB connection error:', err.message);
-        console.warn('Server will continue running, but database features will be unavailable.');
+        console.warn('Server will report degraded status on /api/healthz until MongoDB reconnects.');
     }
 };
 
-connectDB();
-
-// Basic & Health Routes
+// Basic & Readiness Health Routes
 app.get('/', (req, res) => {
-    res.send('MedAI API is running...');
+    res.json({ name: 'MedAI API', status: 'running' });
 });
 
 app.get('/api/healthz', (req, res) => {
-    res.json({
-        ok: true,
+    const dbReady = mongoose.connection.readyState === 1;
+    return res.status(dbReady ? 200 : 503).json({
+        ok: dbReady,
         dbState: mongoose.connection.readyState,
         uptimeSeconds: Math.round(process.uptime())
     });
@@ -127,33 +158,74 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/wellness', wellnessRoutes);
 app.use('/api/health', healthRoutes);
 
-const server = app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-    // Pre-warm the persistent Python ML worker in the background
-    warmUpPredictor();
+// 404 JSON Handler
+app.use('/api/*', (req, res) => {
+    return res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
 });
 
-server.on('error', (error) => {
-    if (error.code === 'EADDRINUSE') {
-        console.error(`Port ${PORT} is already in use. Stop the existing server or run npm run dev again to clear a stale MedAI server process.`);
-        process.exit(1);
+// Centralized JSON Error Handler
+app.use((err, req, res, _next) => {
+    if (res.headersSent) {
+        return;
     }
 
-    console.error('Server failed to start:', error);
-    process.exit(1);
+    if (err?.type === 'entity.parse.failed') {
+        return res.status(400).json({ message: 'Invalid JSON request body.' });
+    }
+    if (err?.name === 'CastError') {
+        return res.status(400).json({ message: 'Invalid identifier format.' });
+    }
+    if (err?.name === 'ValidationError') {
+        const firstMsg = Object.values(err.errors || {})[0]?.message || 'Validation failed.';
+        return res.status(400).json({ message: firstMsg });
+    }
+    if (err?.code === 11000) {
+        return res.status(409).json({ message: 'A conflicting record already exists.' });
+    }
+
+    const status = Number(err?.status || err?.statusCode) || 500;
+    if (status >= 500) {
+        console.error('[SERVER ERROR]', err?.stack || err?.message || err);
+    }
+    const message = status >= 500 && process.env.NODE_ENV === 'production'
+        ? 'Internal server error'
+        : (err?.message || 'Internal server error');
+
+    return res.status(status).json({ message });
 });
 
-const shutdown = async (signal) => {
-    console.log(`\nReceived ${signal}. Shutting down gracefully...`);
-    shutdownPredictor();
-    server.close(async () => {
-        try {
-            await mongoose.connection.close();
-        } catch {}
-        process.exit(0);
+if (require.main === module) {
+    connectDB();
+    const server = app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+        // Pre-warm the persistent Python ML worker in the background
+        warmUpPredictor();
     });
-    setTimeout(() => process.exit(1), 5000).unref();
-};
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+    server.on('error', (error) => {
+        if (error.code === 'EADDRINUSE') {
+            console.error(`Port ${PORT} is already in use. Stop the existing server or run npm run dev again to clear a stale MedAI server process.`);
+            process.exit(1);
+        }
+
+        console.error('Server failed to start:', error);
+        process.exit(1);
+    });
+
+    const shutdown = async (signal) => {
+        console.log(`\nReceived ${signal}. Shutting down gracefully...`);
+        shutdownPredictor();
+        server.close(async () => {
+            try {
+                await mongoose.connection.close();
+            } catch {}
+            process.exit(0);
+        });
+        setTimeout(() => process.exit(1), 5000).unref();
+    };
+
+    process.on('SIGINT', () => shutdown('SIGINT'));
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
+
+module.exports = app;

@@ -4,7 +4,8 @@ import Navbar from '../components/Navbar';
 import api from '../utils/api';
 import {
     X, Zap, Search, CheckCircle2, AlertCircle, RefreshCcw,
-    Download, Activity, Pill, Utensils, Stethoscope, Brain, Calendar
+    Download, Activity, Pill, Utensils, Stethoscope, Brain, Calendar,
+    AlertTriangle, History, Trash2
 } from 'lucide-react';
 
 const SYMPTOMS_LIST = [
@@ -13,7 +14,7 @@ const SYMPTOMS_LIST = [
 
 const formatSymptomLabel = (key) => {
     if (key === 'fluid_overload.1') return 'fluid overload (recurrent)';
-    return key.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    return String(key || '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
 };
 
 const SYMPTOM_ITEMS = SYMPTOMS_LIST.map((key) => ({
@@ -42,15 +43,31 @@ const AISymptomCheck = () => {
     const [mlPredictionResult, setMLPredictionResult] = useState(null);
     const [error, setError] = useState(null);
     const [activeTab, setActiveTab] = useState('disease');
+    const [history, setHistory] = useState([]);
+    const [historyLoading, setHistoryLoading] = useState(true);
 
     const isPredicting = useRef(false);
     const activeRequestRef = useRef(null);
 
+    const loadHistory = useCallback(async (signal) => {
+        try {
+            const { data } = await api.get('/ai/history', { signal });
+            setHistory(Array.isArray(data) ? data : []);
+        } catch {
+            // Keep UI clean if history fails transiently
+        } finally {
+            if (!signal?.aborted) setHistoryLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
+        const controller = new AbortController();
+        loadHistory(controller.signal);
         return () => {
+            controller.abort();
             activeRequestRef.current?.abort();
         };
-    }, []);
+    }, [loadHistory]);
 
     const selectedSet = useMemo(() => new Set(selectedSymptoms), [selectedSymptoms]);
 
@@ -85,12 +102,22 @@ const AISymptomCheck = () => {
             );
             setMLPredictionResult(data);
             setActiveTab('disease');
+            loadHistory();
         } catch (err) {
             if (err.name === 'CanceledError' || err.name === 'AbortError') return;
             setError(err.response?.data?.message || 'ML Diagnosis Engine is currently offline.');
         } finally {
             setLoading(false);
             isPredicting.current = false;
+        }
+    };
+
+    const handleDeleteHistory = async (id) => {
+        try {
+            await api.delete(`/ai/history/${id}`);
+            setHistory((prev) => prev.filter((item) => item._id !== id));
+        } catch {
+            setError('Failed to remove history item.');
         }
     };
 
@@ -122,47 +149,54 @@ const AISymptomCheck = () => {
         doc.text(selectedSymptoms.map(formatSymptomLabel).join(', '), 75, 68, { maxWidth: 115 });
 
         doc.setFillColor(248, 250, 252);
-        doc.rect(20, 75, 170, 25, 'F');
+        doc.rect(20, 78, 170, 28, 'F');
         doc.setDrawColor(37, 99, 235);
-        doc.rect(20, 75, 170, 25, 'D');
+        doc.rect(20, 78, 170, 28, 'D');
         doc.setFontSize(10);
         doc.setTextColor(100, 100, 100);
-        doc.text('ML PREDICTED CONDITION', 25, 82);
+        doc.text(`TOP SCREENING MATCH (${mlPredictionResult.confidence || 0}% relative score)`, 25, 86);
         doc.setFontSize(16);
         doc.setTextColor(37, 99, 235);
-        doc.text(mlPredictionResult.prediction.toUpperCase(), 25, 93);
+        doc.text(mlPredictionResult.prediction.toUpperCase(), 25, 98);
 
         doc.setTextColor(50, 50, 50);
         doc.setFontSize(12);
-        doc.text('2. CONDITION OVERVIEW', 20, 115);
-        doc.line(20, 118, 190, 118);
+        doc.text('2. CONDITION OVERVIEW', 20, 120);
+        doc.line(20, 123, 190, 123);
         doc.setFontSize(10);
-        doc.text(mlPredictionResult.description, 20, 125, { maxWidth: 170 });
+        doc.text(mlPredictionResult.description, 20, 130, { maxWidth: 170 });
+
+        const topDiff = (mlPredictionResult.topPredictions || [])
+            .map((t) => `${t.disease} (${t.confidence}%)`)
+            .join(', ');
 
         autoTable(doc, {
             startY: 165,
             head: [['Category', 'Details']],
             body: [
+                ['Top Differential Matches', topDiff || mlPredictionResult.prediction],
                 ['Precautions', (mlPredictionResult.precautions || []).join(', ')],
                 ['Medications', mlPredictionResult.medications?.join(', ') || 'Consult doctor'],
                 ['Dietary Plan', mlPredictionResult.diets?.join(', ') || 'Balanced diet'],
                 ['Workouts', mlPredictionResult.workouts?.join(', ') || 'Rest']
             ],
-            headStyles: { fillStyle: [37, 99, 235] },
+            headStyles: { fillColor: [37, 99, 235] },
             theme: 'grid'
         });
 
         doc.save(`MedAI_Report_${Date.now()}.pdf`);
     };
 
-    const handleBookFromDiagnosis = () => {
+    const handleBookFromDiagnosis = (condition = null, syms = null) => {
         navigate('/doctors', {
             state: {
-                symptoms: selectedSymptoms.map(formatSymptomLabel),
-                predictedCondition: mlPredictionResult?.prediction || ''
+                symptoms: (syms || selectedSymptoms).map(formatSymptomLabel),
+                predictedCondition: condition || mlPredictionResult?.prediction || ''
             }
         });
     };
+
+    const topPredictions = mlPredictionResult?.topPredictions || [];
 
     return (
         <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-main)] selection:bg-[var(--accent)]/30 font-inter transition-colors duration-300">
@@ -251,14 +285,26 @@ const AISymptomCheck = () => {
                     <div className="lg:col-span-12 xl:col-span-7">
                         {mlPredictionResult ? (
                             <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[3rem] p-8 sm:p-10 shadow-2xl">
-                                <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
+                                {mlPredictionResult.emergencyFlag && (
+                                    <div className="mb-6 p-5 rounded-2xl bg-red-500/15 border border-red-500/40 flex items-start gap-3 text-red-500">
+                                        <AlertTriangle className="shrink-0 mt-0.5 w-6 h-6" />
+                                        <div>
+                                            <p className="text-xs font-black uppercase tracking-wider mb-1">Emergency Warning Sign Detected</p>
+                                            <p className="text-sm font-semibold">{mlPredictionResult.emergencyMessage}</p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
                                     <div className="flex items-center gap-3">
                                         <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                                        <span className="text-[0.65rem] font-black uppercase tracking-[0.25em] text-[var(--accent)]">ML Diagnostic Output</span>
+                                        <span className="text-[0.65rem] font-black uppercase tracking-[0.25em] text-[var(--accent)]">
+                                            Differential Screening ({mlPredictionResult.matchedSymptoms?.length || selectedSymptoms.length} matched)
+                                        </span>
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <button
-                                            onClick={handleBookFromDiagnosis}
+                                            onClick={() => handleBookFromDiagnosis()}
                                             className="px-4 py-3 bg-[var(--accent)] text-[var(--accent-text)] rounded-2xl text-[0.65rem] font-black uppercase tracking-widest flex items-center gap-2 hover:opacity-90 transition-all shadow-lg"
                                         >
                                             <Calendar size={14} /> Book Specialist
@@ -269,12 +315,29 @@ const AISymptomCheck = () => {
                                     </div>
                                 </div>
 
-                                <div className="mb-10">
-                                    <h3 className="text-4xl sm:text-5xl font-black uppercase tracking-tighter mb-4">{mlPredictionResult.prediction}</h3>
+                                <div className="mb-8">
+                                    <h3 className="text-4xl sm:text-5xl font-black uppercase tracking-tighter mb-2">{mlPredictionResult.prediction}</h3>
                                     <p className="text-xs text-[var(--text-muted)] font-bold">
-                                        Screening match based on {selectedSymptoms.length} selected symptom{selectedSymptoms.length === 1 ? '' : 's'} — verify with a qualified physician before taking any medication.
+                                        Relative model score: <span className="text-[var(--accent)]">{mlPredictionResult.confidence}%</span> — screening aid only; consult a qualified physician before taking any medication.
                                     </p>
                                 </div>
+
+                                {topPredictions.length > 0 && (
+                                    <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        {topPredictions.map((pred, idx) => (
+                                            <div key={pred.disease} className={`p-4 rounded-2xl border ${idx === 0 ? 'bg-[var(--accent)]/10 border-[var(--accent)]/40' : 'bg-[var(--bg-accent)]/20 border-[var(--border-color)]'}`}>
+                                                <div className="flex items-center justify-between gap-2 mb-2">
+                                                    <span className="text-[0.6rem] font-black uppercase tracking-wider text-[var(--text-muted)]">#{idx + 1} Match</span>
+                                                    <span className="text-xs font-black text-[var(--accent)]">{pred.confidence}%</span>
+                                                </div>
+                                                <div className="text-xs font-black uppercase leading-snug mb-2 truncate" title={pred.disease}>{pred.disease}</div>
+                                                <div className="h-1.5 rounded-full bg-[var(--bg-page)] overflow-hidden">
+                                                    <div className="h-full bg-[var(--accent)] rounded-full transition-all" style={{ width: `${Math.min(100, Math.max(4, pred.confidence))}%` }} />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
 
                                 <div className="flex flex-wrap gap-2 mb-8">
                                     {['disease', 'description', 'precaution', 'medications', 'workouts', 'diet'].map((tab) => (
@@ -288,14 +351,14 @@ const AISymptomCheck = () => {
                                     ))}
                                 </div>
 
-                                <div className="p-8 bg-[var(--bg-accent)]/20 rounded-[2.5rem] border border-[var(--border-color)] min-h-[260px]">
+                                <div className="p-8 bg-[var(--bg-accent)]/20 rounded-[2.5rem] border border-[var(--border-color)] min-h-[220px]">
                                     {activeTab === 'disease' && (
-                                        <div className="space-y-6">
-                                            <div className="p-5 bg-[var(--accent)] text-[var(--accent-text)] rounded-2xl inline-block font-black uppercase italic tracking-widest">{mlPredictionResult.prediction}</div>
-                                            <p className="text-lg leading-relaxed text-[var(--text-muted)] font-medium">{mlPredictionResult.description}</p>
+                                        <div className="space-y-5">
+                                            <div className="p-4 bg-[var(--accent)] text-[var(--accent-text)] rounded-2xl inline-block font-black uppercase italic tracking-widest">{mlPredictionResult.prediction}</div>
+                                            <p className="text-base sm:text-lg leading-relaxed text-[var(--text-muted)] font-medium">{mlPredictionResult.description}</p>
                                         </div>
                                     )}
-                                    {activeTab === 'description' && <p className="text-lg leading-relaxed font-medium">{mlPredictionResult.description}</p>}
+                                    {activeTab === 'description' && <p className="text-base sm:text-lg leading-relaxed font-medium">{mlPredictionResult.description}</p>}
                                     {activeTab === 'precaution' && (
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             {(mlPredictionResult.precautions || []).map((p, i) => (
@@ -321,7 +384,7 @@ const AISymptomCheck = () => {
                                         </div>
                                     )}
                                     {activeTab === 'diet' && (
-                                        <div className="grid grid-cols-2 gap-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             {(mlPredictionResult.diets || []).map((d, i) => (
                                                 <div key={i} className="p-5 bg-amber-500/5 border border-amber-500/20 rounded-2xl text-[0.7rem] font-black uppercase tracking-tighter text-amber-600 flex items-center gap-4"><Utensils size={18} /> {d}</div>
                                             ))}
@@ -329,7 +392,7 @@ const AISymptomCheck = () => {
                                     )}
                                 </div>
 
-                                <div className="mt-8 flex justify-end">
+                                <div className="mt-6 flex justify-end">
                                     <button onClick={() => setMLPredictionResult(null)} className="px-6 py-3 bg-[var(--bg-accent)]/40 hover:bg-[var(--bg-accent)] rounded-xl text-[0.65rem] font-black uppercase tracking-widest transition-all border border-[var(--border-color)]">Reset Result</button>
                                 </div>
                             </div>
@@ -346,7 +409,7 @@ const AISymptomCheck = () => {
                                 </div>
                                 <h3 className="text-3xl font-black text-[var(--text-muted)]/60 mb-4 uppercase tracking-[-0.04em] italic">Assessment Awaited</h3>
                                 <p className="text-[var(--text-muted)] max-w-sm leading-relaxed text-xs uppercase tracking-widest font-bold opacity-70">
-                                    Select the symptoms you are experiencing and click "Analyze Symptoms" for condition insights and precautions.
+                                    Select the symptoms you are experiencing and click "Analyze Symptoms" for top differential matches and precautions.
                                 </p>
                             </div>
                         )}
@@ -362,6 +425,67 @@ const AISymptomCheck = () => {
                         </div>
                     </div>
                 )}
+
+                {/* Saved Assessment History */}
+                <section className="mt-12 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[2.5rem] p-8 shadow-2xl">
+                    <div className="flex items-center justify-between mb-6">
+                        <div className="flex items-center gap-3">
+                            <div className="p-2.5 bg-[var(--accent)]/15 rounded-xl text-[var(--accent)]">
+                                <History size={20} />
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-black uppercase tracking-tight">Recent Assessments</h2>
+                                <p className="text-xs text-[var(--text-muted)] font-medium">Saved symptom checks linked to your account</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {historyLoading ? (
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {[1, 2, 3].map((i) => <div key={i} className="h-28 rounded-2xl bg-[var(--bg-accent)]/25 animate-pulse" />)}
+                        </div>
+                    ) : history.length === 0 ? (
+                        <p className="text-sm text-[var(--text-muted)] font-medium py-6 text-center">No saved assessments yet. Run a check above to save it here.</p>
+                    ) : (
+                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {history.map((log) => (
+                                <div key={log._id} className="p-5 rounded-2xl bg-[var(--bg-accent)]/20 border border-[var(--border-color)] flex flex-col justify-between gap-3">
+                                    <div>
+                                        <div className="flex items-start justify-between gap-2 mb-1">
+                                            <h3 className="font-black text-sm uppercase">{log.prediction}</h3>
+                                            <button
+                                                onClick={() => handleDeleteHistory(log._id)}
+                                                className="text-[var(--text-muted)] hover:text-red-500 p-1"
+                                                title="Delete log"
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                        <p className="text-[11px] font-bold text-[var(--text-muted)] mb-2">
+                                            {new Date(log.createdAt).toLocaleString()} • {log.confidence}% score
+                                        </p>
+                                        <div className="flex flex-wrap gap-1">
+                                            {(log.symptoms || []).slice(0, 4).map((s) => (
+                                                <span key={s} className="px-2 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-color)] text-[10px] font-semibold capitalize">
+                                                    {formatSymptomLabel(s)}
+                                                </span>
+                                            ))}
+                                            {(log.symptoms || []).length > 4 && (
+                                                <span className="px-2 py-0.5 text-[10px] font-bold text-[var(--text-muted)]">+{log.symptoms.length - 4}</span>
+                                            )}
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={() => handleBookFromDiagnosis(log.prediction, log.symptoms || [])}
+                                        className="w-full py-2 rounded-xl bg-[var(--accent)]/15 hover:bg-[var(--accent)] hover:text-[var(--accent-text)] text-[var(--accent)] text-[11px] font-black uppercase tracking-wider transition-all"
+                                    >
+                                        Book Doctor for This
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </section>
             </div>
 
             <style>{`.scrollbar-hide::-webkit-scrollbar { display: none; } .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }`}</style>

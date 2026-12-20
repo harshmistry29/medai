@@ -12,11 +12,35 @@ const appointmentSchema = new mongoose.Schema({
     isUrgent: { type: Boolean, default: false },
     meetingLink: { type: String },
     paymentStatus: { type: String, enum: ['pending', 'paid', 'failed'], default: 'pending' },
-    notes: { type: String, default: '' } // Admin/Doctor internal notes
+    notes: { type: String, default: '' }, // Admin/Doctor internal notes
+    prescription: {
+        diagnosis: { type: String, default: '' },
+        medicines: [{
+            name: { type: String, trim: true },
+            dosage: { type: String, trim: true },
+            duration: { type: String, trim: true }
+        }],
+        advice: { type: String, default: '' },
+        followUpDate: { type: String, default: '' },
+        issuedAt: { type: Date }
+    }
 }, { timestamps: true });
 
-appointmentSchema.index({ doctorId: 1, date: 1, slot: 1, status: 1 });
-appointmentSchema.index({ patientId: 1, date: 1, slot: 1, status: 1 });
+// Prevent concurrent double-booking for active appointments
+appointmentSchema.index(
+    { doctorId: 1, date: 1, slot: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { status: { $in: ['pending', 'scheduled', 'completed'] } }
+    }
+);
+appointmentSchema.index(
+    { patientId: 1, date: 1, slot: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { status: { $in: ['pending', 'scheduled', 'completed'] } }
+    }
+);
 appointmentSchema.index({ patientId: 1, date: -1, createdAt: -1 });
 appointmentSchema.index({ doctorId: 1, date: -1, createdAt: -1 });
 

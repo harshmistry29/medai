@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import api, { cachedGet, invalidateApiCache } from '../utils/api';
-import { Calendar, Clock, MessageSquare, CheckCircle, XCircle, Activity, AlertTriangle, Video, Search } from 'lucide-react';
+import { Calendar, Clock, MessageSquare, CheckCircle, XCircle, Activity, AlertTriangle, Video, Search, Settings, X, Plus, FileText } from 'lucide-react';
 import useStore from '../store/useStore';
 
 const DoctorDashboard = () => {
@@ -12,6 +12,27 @@ const DoctorDashboard = () => {
     const [statusFilter, setStatusFilter] = useState('all');
     const [urgentOnly, setUrgentOnly] = useState(false);
     const [actionError, setActionError] = useState(null);
+    const [actionNotice, setActionNotice] = useState(null);
+
+    const [showSettings, setShowSettings] = useState(false);
+    const [profileForm, setProfileForm] = useState({
+        specialty: '',
+        fees: '',
+        experience: '',
+        location: '',
+        bio: '',
+        slotTimes: '09:00 AM, 10:00 AM, 11:00 AM, 02:00 PM, 03:00 PM, 04:00 PM'
+    });
+    const [savingProfile, setSavingProfile] = useState(false);
+
+    const [rxTarget, setRxTarget] = useState(null);
+    const [rxForm, setRxForm] = useState({
+        diagnosis: '',
+        advice: '',
+        followUpDate: '',
+        medicines: [{ name: '', dosage: '', duration: '' }]
+    });
+    const [savingRx, setSavingRx] = useState(false);
 
     const { token } = useStore();
     const navigate = useNavigate();
@@ -47,6 +68,92 @@ const DoctorDashboard = () => {
             setAppointments((prev) => prev.map((app) => (app._id === id ? { ...app, status } : app)));
         } catch (err) {
             setActionError(err.response?.data?.message || 'Failed to update status');
+        }
+    };
+
+    const openSettingsModal = async () => {
+        setActionError(null);
+        setShowSettings(true);
+        try {
+            const { data } = await api.get('/doctors/me');
+            const times = Array.isArray(data.availableSlots)
+                ? Array.from(new Set(data.availableSlots.flatMap((s) => s?.times || []))).join(', ')
+                : '';
+            setProfileForm({
+                specialty: data.specialty || '',
+                fees: data.fees ?? '',
+                experience: data.experience ?? '',
+                location: data.location || '',
+                bio: data.bio || '',
+                slotTimes: times || '09:00 AM, 10:00 AM, 11:00 AM, 02:00 PM, 03:00 PM, 04:00 PM'
+            });
+        } catch {
+            // Leave defaults editable if profile fetch fails
+        }
+    };
+
+    const handleSaveProfile = async (e) => {
+        e.preventDefault();
+        setSavingProfile(true);
+        setActionError(null);
+        try {
+            const parsedTimes = profileForm.slotTimes
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean);
+            await api.put('/doctors/profile', {
+                specialty: profileForm.specialty.trim(),
+                fees: Number(profileForm.fees),
+                experience: Number(profileForm.experience),
+                location: profileForm.location.trim(),
+                bio: profileForm.bio.trim(),
+                availableSlots: parsedTimes.length ? [{ day: 'All', times: parsedTimes }] : []
+            });
+            invalidateApiCache('/doctors');
+            setShowSettings(false);
+            setActionNotice('Doctor profile & availability updated.');
+            setTimeout(() => setActionNotice(null), 3000);
+        } catch (err) {
+            setActionError(err.response?.data?.message || 'Failed to update profile.');
+        } finally {
+            setSavingProfile(false);
+        }
+    };
+
+    const openPrescriptionModal = (app) => {
+        setRxTarget(app);
+        setRxForm({
+            diagnosis: app.prescription?.diagnosis || '',
+            advice: app.prescription?.advice || '',
+            followUpDate: app.prescription?.followUpDate || '',
+            medicines: app.prescription?.medicines?.length
+                ? app.prescription.medicines
+                : [{ name: '', dosage: '', duration: '' }]
+        });
+    };
+
+    const handleSavePrescription = async (e) => {
+        e.preventDefault();
+        if (!rxTarget) return;
+        setSavingRx(true);
+        setActionError(null);
+        try {
+            const { data } = await api.put(`/appointments/${rxTarget._id}/prescription`, {
+                diagnosis: rxForm.diagnosis,
+                advice: rxForm.advice,
+                followUpDate: rxForm.followUpDate,
+                medicines: rxForm.medicines.filter((m) => m.name.trim()),
+                completeSession: true
+            });
+            invalidateApiCache('/appointments');
+            setAppointments((prev) => prev.map((a) => (a._id === rxTarget._id ? { ...a, status: data.status, prescription: data.prescription } : a)));
+            setRxTarget(null);
+            setActionNotice('Prescription saved and session completed.');
+            setTimeout(() => setActionNotice(null), 3000);
+        } catch (err) {
+            setActionError(err.response?.data?.message || 'Failed to save prescription.');
+        } finally {
+            setSavingRx(false);
         }
     };
 
@@ -103,14 +210,28 @@ const DoctorDashboard = () => {
             <Navbar />
 
             <div className="pt-40 pb-20 px-6 max-w-7xl mx-auto">
-                <div className="mb-10">
-                    <div className="flex items-center gap-3 text-[var(--accent)] font-black text-xs uppercase tracking-[0.4em] mb-4">
-                        <Activity size={14} /> Clinical Control Center
+                <div className="mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+                    <div>
+                        <div className="flex items-center gap-3 text-[var(--accent)] font-black text-xs uppercase tracking-[0.4em] mb-4">
+                            <Activity size={14} /> Clinical Control Center
+                        </div>
+                        <h1 className="text-5xl md:text-6xl font-black text-[var(--text-main)] tracking-tighter uppercase italic leading-none">
+                            CLINICAL <span className="text-[var(--text-muted)] opacity-30">SCHEDULES</span>
+                        </h1>
                     </div>
-                    <h1 className="text-5xl md:text-6xl font-black text-[var(--text-main)] tracking-tighter uppercase italic leading-none">
-                        CLINICAL <span className="text-[var(--text-muted)] opacity-30">SCHEDULES</span>
-                    </h1>
+                    <button
+                        onClick={openSettingsModal}
+                        className="px-5 py-3 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl text-xs font-black uppercase tracking-wider flex items-center gap-2 hover:border-[var(--accent)] transition-all"
+                    >
+                        <Settings size={15} /> Profile &amp; Slots
+                    </button>
                 </div>
+
+                {actionNotice && (
+                    <div className="mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs font-bold">
+                        {actionNotice}
+                    </div>
+                )}
 
                 {/* Stats Ribbon */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -262,6 +383,12 @@ const DoctorDashboard = () => {
                                                             </a>
                                                         )}
                                                         <button
+                                                            onClick={() => openPrescriptionModal(app)}
+                                                            className="flex items-center gap-2 px-4 py-3 bg-blue-500/10 hover:bg-blue-500 text-blue-500 hover:text-white border border-blue-500/20 rounded-2xl transition-all font-black text-[9px] uppercase tracking-widest"
+                                                        >
+                                                            <FileText size={14} /> Issue Rx
+                                                        </button>
+                                                        <button
                                                             onClick={() => handleCompleteSession(app._id, app.patientId?._id)}
                                                             className="flex items-center gap-2 px-5 py-3 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-500 hover:text-white border border-emerald-500/20 rounded-2xl transition-all font-black text-[9px] uppercase tracking-widest shadow-xl shadow-emerald-500/10"
                                                         >
@@ -314,6 +441,108 @@ const DoctorDashboard = () => {
                     </div>
                 )}
             </div>
+
+            {/* Doctor Profile & Slots Modal */}
+            {showSettings && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] w-full max-w-lg rounded-[2rem] p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+                        <div className="flex justify-between items-center mb-6">
+                            <h2 className="text-2xl font-black">Profile &amp; Schedule</h2>
+                            <button onClick={() => setShowSettings(false)} className="p-2 rounded-xl hover:bg-[var(--bg-accent)]"><X size={18} /></button>
+                        </div>
+                        <form onSubmit={handleSaveProfile} className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">Specialty</label>
+                                    <input value={profileForm.specialty} onChange={(e) => setProfileForm((p) => ({ ...p, specialty: e.target.value }))} required className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">City</label>
+                                    <input value={profileForm.location} onChange={(e) => setProfileForm((p) => ({ ...p, location: e.target.value }))} required className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">Fees (₹)</label>
+                                    <input type="number" min="0" value={profileForm.fees} onChange={(e) => setProfileForm((p) => ({ ...p, fees: e.target.value }))} required className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                                </div>
+                                <div>
+                                    <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">Experience (Yrs)</label>
+                                    <input type="number" min="0" max="80" value={profileForm.experience} onChange={(e) => setProfileForm((p) => ({ ...p, experience: e.target.value }))} required className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">Bio</label>
+                                <textarea rows={3} value={profileForm.bio} onChange={(e) => setProfileForm((p) => ({ ...p, bio: e.target.value }))} className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                            </div>
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">Available Slots (comma-separated)</label>
+                                <input value={profileForm.slotTimes} onChange={(e) => setProfileForm((p) => ({ ...p, slotTimes: e.target.value }))} placeholder="09:00 AM, 10:00 AM, 02:00 PM" className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                            </div>
+                            <div className="flex gap-3 pt-2">
+                                <button type="button" onClick={() => setShowSettings(false)} className="flex-1 py-3 rounded-xl border border-[var(--border-color)] text-xs font-black uppercase">Cancel</button>
+                                <button type="submit" disabled={savingProfile} className="flex-[2] py-3 rounded-xl bg-[var(--accent)] text-[var(--accent-text)] text-xs font-black uppercase disabled:opacity-50">
+                                    {savingProfile ? 'Saving...' : 'Save Settings'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Issue Digital Prescription Modal */}
+            {rxTarget && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="bg-[var(--bg-card)] border border-[var(--border-color)] w-full max-w-xl rounded-[2rem] p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+                        <div className="flex justify-between items-center mb-6">
+                            <div>
+                                <h2 className="text-2xl font-black">Issue Digital Prescription</h2>
+                                <p className="text-xs text-[var(--text-muted)]">Patient: {rxTarget.patientId?.name || 'Patient'}</p>
+                            </div>
+                            <button onClick={() => setRxTarget(null)} className="p-2 rounded-xl hover:bg-[var(--bg-accent)]"><X size={18} /></button>
+                        </div>
+                        <form onSubmit={handleSavePrescription} className="space-y-4">
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">Diagnosis</label>
+                                <input required value={rxForm.diagnosis} onChange={(e) => setRxForm((f) => ({ ...f, diagnosis: e.target.value }))} placeholder="e.g. Viral Upper Respiratory Infection" className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                            </div>
+                            <div className="space-y-2">
+                                <div className="flex justify-between items-center">
+                                    <label className="text-[10px] font-black uppercase text-[var(--text-muted)]">Medicines</label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setRxForm((f) => ({ ...f, medicines: [...f.medicines, { name: '', dosage: '', duration: '' }] }))}
+                                        className="text-[10px] font-black uppercase text-[var(--accent)] flex items-center gap-1"
+                                    >
+                                        <Plus size={12} /> Add Row
+                                    </button>
+                                </div>
+                                {rxForm.medicines.map((med, idx) => (
+                                    <div key={idx} className="grid grid-cols-3 gap-2">
+                                        <input placeholder="Medicine" value={med.name} onChange={(e) => setRxForm((f) => ({ ...f, medicines: f.medicines.map((m, i) => i === idx ? { ...m, name: e.target.value } : m) }))} className="p-2.5 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-xs" />
+                                        <input placeholder="Dosage" value={med.dosage} onChange={(e) => setRxForm((f) => ({ ...f, medicines: f.medicines.map((m, i) => i === idx ? { ...m, dosage: e.target.value } : m) }))} className="p-2.5 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-xs" />
+                                        <input placeholder="Duration" value={med.duration} onChange={(e) => setRxForm((f) => ({ ...f, medicines: f.medicines.map((m, i) => i === idx ? { ...m, duration: e.target.value } : m) }))} className="p-2.5 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-xs" />
+                                    </div>
+                                ))}
+                            </div>
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">Advice &amp; Recovery Notes</label>
+                                <textarea rows={3} value={rxForm.advice} onChange={(e) => setRxForm((f) => ({ ...f, advice: e.target.value }))} placeholder="Rest, hydration, warning signs..." className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                            </div>
+                            <div>
+                                <label className="text-[10px] font-black uppercase text-[var(--text-muted)] block mb-1">Follow-up Date (Optional)</label>
+                                <input type="date" value={rxForm.followUpDate} onChange={(e) => setRxForm((f) => ({ ...f, followUpDate: e.target.value }))} className="w-full p-3 rounded-xl bg-[var(--bg-accent)]/40 border border-[var(--border-color)] text-sm" />
+                            </div>
+                            <div className="flex gap-3 pt-2">
+                                <button type="button" onClick={() => setRxTarget(null)} className="flex-1 py-3 rounded-xl border border-[var(--border-color)] text-xs font-black uppercase">Cancel</button>
+                                <button type="submit" disabled={savingRx} className="flex-[2] py-3 rounded-xl bg-emerald-500 text-white text-xs font-black uppercase disabled:opacity-50">
+                                    {savingRx ? 'Saving...' : 'Save Rx & Complete'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

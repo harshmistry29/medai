@@ -24,10 +24,8 @@ const INVALID_KEY_COOLDOWN_MS = 60 * 60 * 1000;
 const TRANSIENT_COOLDOWN_MS = 10 * 1000;
 const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 25000);
 
-// Verified live fast & standard Gemini models (avoid retired 2.5-flash-lite 404)
 const FALLBACK_GEMINI_MODELS = [
     'gemini-2.5-flash',
-    'gemini-3.5-flash-lite',
     'gemini-flash-lite-latest',
     'gemini-flash-latest'
 ];
@@ -58,7 +56,6 @@ const syncKeyTracking = (currentKeys) => {
                     keyCooldownUntil.delete(mapKey);
                 }
             }
-            console.log(`[GEMINI] Detected key update at slot ${index + 1}. Resetting cooldown.`);
         }
     });
 
@@ -70,12 +67,14 @@ const syncKeyTracking = (currentKeys) => {
     }
 };
 
-/**
- * Reads Gemini API keys & model config with stat-mtime caching so we avoid
- * synchronous disk I/O on every single AI request while supporting hot .env key updates.
- */
 const getEnvSnapshot = () => {
     const now = Date.now();
+
+    // Skip disk polling in production once keys are loaded from process.env
+    if (process.env.NODE_ENV === 'production' && cachedEnvKeys) {
+        return { keys: cachedEnvKeys, config: cachedEnvConfig };
+    }
+
     if (cachedEnvKeys && now - lastEnvCheckAt < ENV_CHECK_INTERVAL_MS) {
         return { keys: cachedEnvKeys, config: cachedEnvConfig };
     }
@@ -84,7 +83,7 @@ const getEnvSnapshot = () => {
     let parsedEnv = null;
 
     try {
-        if (fs.existsSync(ENV_PATH)) {
+        if (process.env.NODE_ENV !== 'production' && fs.existsSync(ENV_PATH)) {
             const stat = fs.statSync(ENV_PATH);
             if (!cachedEnvKeys || stat.mtimeMs !== lastEnvMtimeMs) {
                 lastEnvMtimeMs = stat.mtimeMs;
@@ -129,16 +128,24 @@ const getGenAIClient = (apiKey) => {
 
 const getMaxOutputTokens = (isJson, options = {}) => {
     if (options.maxTokens) return options.maxTokens;
-    return isJson ? 1400 : 800;
+    return isJson ? 1400 : 900;
 };
 
+/**
+ * Strips model reasoning tags and unwraps a single outer code fence only when
+ * the entire response is wrapped (preserves inline markdown code blocks).
+ */
 const cleanModelText = (text = '') => {
-    return String(text)
+    let cleaned = String(text)
         .replace(/<think>[\s\S]*?<\/think>/gi, '')
-        .replace(/^```(?:json|markdown)?\s*/i, '')
-        .replace(/\s*```$/i, '')
         .replace(/^ANSWER:\s*/i, '')
         .trim();
+
+    const wrappedMatch = cleaned.match(/^```(?:json|markdown|md)?\s*\n([\s\S]*?)\n```$/i);
+    if (wrappedMatch) {
+        cleaned = wrappedMatch[1].trim();
+    }
+    return cleaned;
 };
 
 const parseJsonResponse = (rawText, provider = 'Gemini') => {
@@ -158,7 +165,7 @@ const parseJsonResponse = (rawText, provider = 'Gemini') => {
 const buildSystemInstruction = (systemPrompt, isJson = false) => {
     const formatRule = isJson
         ? 'Return only valid JSON. Do not include Markdown fences, analysis, or commentary.'
-        : 'Answer clearly, concisely, and directly.';
+        : 'Answer clearly, concisely, and directly using clean Markdown when helpful.';
 
     return systemPrompt ? `${systemPrompt}\n${formatRule}` : formatRule;
 };
@@ -217,9 +224,9 @@ const getGeminiCooldownMs = (error, configuredCooldownMs) => {
     return defaultMs;
 };
 
-const getGeminiModels = (preferredModel, configuredModels, options = {}) => {
+const getGeminiModels = (preferredModel, configuredModels) => {
     const configured = parseModelList(configuredModels);
-    const defaultPrimary = preferredModel || (options.taskType === 'fast' ? 'gemini-2.5-flash' : 'gemini-2.5-flash');
+    const defaultPrimary = preferredModel || FALLBACK_GEMINI_MODELS[0];
 
     const now = Date.now();
     return [defaultPrimary, ...configured, ...FALLBACK_GEMINI_MODELS]
@@ -280,20 +287,48 @@ const formatGeminiContents = (history, userMessage) => {
     return contents;
 };
 
-/**
- * Calls Google Gemini API with round-robin key rotation, live model fallback,
- * multi-turn history support, and bounded retries.
- */
+const applyErrorCooldown = (kind, currentModel, currentKeyIndex, error, config) => {
+    if (kind === 'model_unavailable') {
+        modelCooldownUntil.set(currentModel, Date.now() + UNSUPPORTED_MODEL_COOLDOWN_MS);
+        return 'break_model';
+    }
+    if (kind === 'invalid_key') {
+        keyGlobalCooldownUntil.set(currentKeyIndex, Date.now() + INVALID_KEY_COOLDOWN_MS);
+        return 'continue_key';
+    }
+    if (kind === 'quota') {
+        keyCooldownUntil.set(
+            `${currentKeyIndex}:${currentModel}`,
+            Date.now() + getGeminiCooldownMs(error, config.cooldownMs)
+        );
+        return 'continue_key';
+    }
+    if (kind === 'transient') {
+        keyCooldownUntil.set(`${currentKeyIndex}:${currentModel}`, Date.now() + TRANSIENT_COOLDOWN_MS);
+        return 'continue_key';
+    }
+    return 'fatal';
+};
+
+const buildGenerationConfig = (currentModel, isJson, options) => {
+    const generationConfig = {
+        temperature: isJson ? 0.2 : 0.7,
+        maxOutputTokens: getMaxOutputTokens(isJson, options),
+        ...(isJson ? { responseMimeType: 'application/json' } : {})
+    };
+    if (currentModel.startsWith('gemini-2.5-') && !isJson) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+    return generationConfig;
+};
+
 const talkToGemini = async (systemPrompt, userMessage, isJson = false, modelName = null, options = {}) => {
     const { keys, config } = getEnvSnapshot();
     if (!keys.length) {
         throw new Error('No Gemini API keys are configured in server/.env');
     }
 
-    const models = getGeminiModels(modelName, config.models, {
-        taskType: options.taskType || 'standard'
-    });
-
+    const models = getGeminiModels(modelName, config.models);
     if (!models.length) {
         throw new Error('All Gemini models are temporarily cooled down. Please retry shortly.');
     }
@@ -306,11 +341,8 @@ const talkToGemini = async (systemPrompt, userMessage, isJson = false, modelName
 
     for (const currentModel of models) {
         if (attemptsUsed >= maxTotalAttempts) break;
-
         const availableKeys = getAvailableKeyIndexes(keys, currentModel);
-        if (!availableKeys.length) {
-            continue;
-        }
+        if (!availableKeys.length) continue;
 
         for (const currentKeyIndex of availableKeys) {
             if (attemptsUsed >= maxTotalAttempts) break;
@@ -318,23 +350,10 @@ const talkToGemini = async (systemPrompt, userMessage, isJson = false, modelName
 
             try {
                 const genAI = getGenAIClient(keys[currentKeyIndex]);
-                console.log(`[GEMINI] Requesting ${currentModel} using key ${currentKeyIndex + 1}/${keys.length} [attempt ${attemptsUsed}/${maxTotalAttempts}]`);
-
-                const generationConfig = {
-                    temperature: isJson ? 0.2 : 0.7,
-                    maxOutputTokens: getMaxOutputTokens(isJson, options),
-                    ...(isJson ? { responseMimeType: 'application/json' } : {})
-                };
-
-                // Zero thinking budget speeds up Gemini 2.5 responses and prevents empty-text token exhaustion
-                if (currentModel.startsWith('gemini-2.5-') && !isJson) {
-                    generationConfig.thinkingConfig = { thinkingBudget: 0 };
-                }
-
                 const model = genAI.getGenerativeModel({
                     model: currentModel,
                     systemInstruction,
-                    generationConfig
+                    generationConfig: buildGenerationConfig(currentModel, isJson, options)
                 });
 
                 const result = await withTimeout(
@@ -356,30 +375,90 @@ const talkToGemini = async (systemPrompt, userMessage, isJson = false, modelName
                 errors.push(`${currentModel}/key${currentKeyIndex + 1}: ${reason}`);
                 console.error(`[GEMINI ${kind.toUpperCase()}]:`, reason);
 
-                if (kind === 'model_unavailable') {
-                    modelCooldownUntil.set(currentModel, Date.now() + UNSUPPORTED_MODEL_COOLDOWN_MS);
-                    break;
+                const action = applyErrorCooldown(kind, currentModel, currentKeyIndex, error, config);
+                if (action === 'break_model') break;
+                if (action === 'fatal') throw new Error(`Gemini AI Engine Error: ${reason}`);
+            }
+        }
+    }
+
+    throw new Error(`Gemini AI Engine Error: all configured keys/models failed. Last error: ${errors.at(-1) || 'all keys on cooldown'}`);
+};
+
+/**
+ * Streams Gemini text tokens via callback `onChunk(deltaText)`.
+ * Falls back cleanly across configured keys/models before emitting chunks.
+ */
+const streamGemini = async (systemPrompt, userMessage, options = {}, onChunk = () => {}) => {
+    const { keys, config } = getEnvSnapshot();
+    if (!keys.length) {
+        throw new Error('No Gemini API keys are configured in server/.env');
+    }
+
+    const models = getGeminiModels(options.modelName || null, config.models);
+    if (!models.length) {
+        throw new Error('All Gemini models are temporarily cooled down. Please retry shortly.');
+    }
+
+    const systemInstruction = buildSystemInstruction(systemPrompt, false);
+    const maxTotalAttempts = Math.max(1, Number(config.maxAttempts || Math.max(4, keys.length * 2)));
+    const contents = formatGeminiContents(options.history, userMessage);
+    const errors = [];
+    let attemptsUsed = 0;
+
+    for (const currentModel of models) {
+        if (attemptsUsed >= maxTotalAttempts) break;
+        const availableKeys = getAvailableKeyIndexes(keys, currentModel);
+        if (!availableKeys.length) continue;
+
+        for (const currentKeyIndex of availableKeys) {
+            if (attemptsUsed >= maxTotalAttempts) break;
+            attemptsUsed += 1;
+            let emittedAny = false;
+
+            try {
+                const genAI = getGenAIClient(keys[currentKeyIndex]);
+                const model = genAI.getGenerativeModel({
+                    model: currentModel,
+                    systemInstruction,
+                    generationConfig: buildGenerationConfig(currentModel, false, options)
+                });
+
+                const streamResult = await withTimeout(
+                    model.generateContentStream({ contents }),
+                    GEMINI_TIMEOUT_MS,
+                    `Gemini Stream (${currentModel})`
+                );
+
+                let fullText = '';
+                for await (const chunk of streamResult.stream) {
+                    const part = chunk?.text?.() || '';
+                    if (part) {
+                        emittedAny = true;
+                        fullText += part;
+                        onChunk(part);
+                    }
                 }
 
-                if (kind === 'invalid_key') {
-                    keyGlobalCooldownUntil.set(currentKeyIndex, Date.now() + INVALID_KEY_COOLDOWN_MS);
-                    continue;
+                return {
+                    content: cleanModelText(fullText),
+                    provider: 'gemini',
+                    model: currentModel
+                };
+            } catch (error) {
+                const reason = error?.message || String(error);
+                const kind = classifyGeminiError(error);
+                errors.push(`${currentModel}/key${currentKeyIndex + 1}: ${reason}`);
+                console.error(`[GEMINI STREAM ${kind.toUpperCase()}]:`, reason);
+
+                // Avoid duplicating partial output if chunks already reached client
+                if (emittedAny) {
+                    throw new Error(`Stream interrupted: ${reason}`);
                 }
 
-                if (kind === 'quota') {
-                    keyCooldownUntil.set(
-                        `${currentKeyIndex}:${currentModel}`,
-                        Date.now() + getGeminiCooldownMs(error, config.cooldownMs)
-                    );
-                    continue;
-                }
-
-                if (kind === 'transient') {
-                    keyCooldownUntil.set(`${currentKeyIndex}:${currentModel}`, Date.now() + TRANSIENT_COOLDOWN_MS);
-                    continue;
-                }
-
-                throw new Error(`Gemini AI Engine Error: ${reason}`);
+                const action = applyErrorCooldown(kind, currentModel, currentKeyIndex, error, config);
+                if (action === 'break_model') break;
+                if (action === 'fatal') throw new Error(`Gemini AI Engine Error: ${reason}`);
             }
         }
     }
@@ -394,5 +473,6 @@ const talkToAI = (systemPrompt, userMessage, isJson = false, modelName = null, o
 module.exports = {
     talkToAI,
     talkToGemini,
+    streamGemini,
     _internal: { classifyGeminiError, getGeminiModels, parseJsonResponse, cleanModelText }
 };

@@ -46,9 +46,9 @@ const computeLatestBMI = (metrics) => {
         }
     }
 
-    if (latest?.weight && latest?.height) {
+    if (latest?.weight && latest?.height && latest.height > 0) {
         const heightInMeters = latest.height / 100;
-        return (latest.weight / (heightInMeters * heightInMeters)).toFixed(1);
+        return Number((latest.weight / (heightInMeters * heightInMeters)).toFixed(1));
     }
     return null;
 };

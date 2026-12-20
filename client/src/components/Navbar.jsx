@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Activity, LogOut, Menu, X } from 'lucide-react';
 import ThemeSwitcher from './ThemeSwitcher';
-import useStore from '../store/useStore';
+import useStore, { getHomeRouteForRole } from '../store/useStore';
+import { routePreloaders } from '../utils/routes';
 
 const Navbar = () => {
     const { user, logout } = useStore();
@@ -10,28 +11,37 @@ const Navbar = () => {
     const location = useLocation();
     const [mobileOpen, setMobileOpen] = useState(false);
 
-    const navItems = user?.role === 'doctor'
+    const navItems = user?.role === 'admin'
         ? [
-            { name: 'Appointments', path: '/doctor-dashboard' },
-            { name: 'Patient Logs', path: '/doctor-patients' }
+            { name: 'Approvals', path: '/admin' }
         ]
-        : [
-            { name: 'Doctors', path: '/doctors' },
-            { name: 'Diagnostics', path: '/ai-check' },
-            { name: 'Wellness', path: '/wellness' },
-            { name: 'Console', path: '/dashboard' }
-        ];
+        : user?.role === 'doctor'
+            ? [
+                { name: 'Appointments', path: '/doctor-dashboard' },
+                { name: 'Patient Logs', path: '/doctor-patients' }
+            ]
+            : [
+                { name: 'Doctors', path: '/doctors' },
+                { name: 'Diagnostics', path: '/ai-check' },
+                { name: 'Wellness', path: '/wellness' },
+                { name: 'Console', path: '/dashboard' }
+            ];
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
         setMobileOpen(false);
-        logout();
-        navigate('/login');
+        await logout();
+        navigate('/login', { replace: true });
     };
 
-    const profilePath = user?.role === 'doctor' ? '/doctor-dashboard' : '/dashboard';
+    const prefetchRoute = (path) => {
+        const loader = routePreloaders[path];
+        if (loader) loader().catch(() => {});
+    };
+
+    const profilePath = user ? getHomeRouteForRole(user.role) : '/login';
 
     return (
-        <nav className="fixed top-6 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl z-50 bg-[var(--bg-card)]/70 backdrop-blur-2xl border border-white/5 rounded-[2rem] px-8 py-5 shadow-2xl transition-all duration-500 hover:border-[var(--accent)]/20 group">
+        <nav className="fixed top-6 left-1/2 -translate-x-1/2 w-[95%] max-w-7xl z-50 bg-[var(--bg-card)]/75 backdrop-blur-2xl border border-white/5 rounded-[2rem] px-6 sm:px-8 py-4 sm:py-5 shadow-2xl transition-all duration-500 hover:border-[var(--accent)]/20 group">
             <div className="flex justify-between items-center">
                 <Link to="/" className="flex items-center gap-3">
                     <div className="bg-[var(--accent)] text-[var(--accent-text)] p-2.5 rounded-xl group-hover:scale-110 group-hover:rotate-12 transition-all shadow-lg shadow-[var(--accent)]/20">
@@ -49,7 +59,9 @@ const Navbar = () => {
                             <Link
                                 key={item.path}
                                 to={item.path}
-                                className={`text-[0.6rem] font-black uppercase tracking-[0.25em] transition-all relative group/link ${isActive ? 'text-[var(--accent)] opacity-100' : 'text-[var(--text-main)] opacity-60 hover:opacity-100 hover:text-[var(--accent)]'}`}
+                                onMouseEnter={() => prefetchRoute(item.path)}
+                                onFocus={() => prefetchRoute(item.path)}
+                                className={`text-[0.65rem] font-black uppercase tracking-[0.22em] transition-all relative group/link ${isActive ? 'text-[var(--accent)] opacity-100' : 'text-[var(--text-main)] opacity-60 hover:opacity-100 hover:text-[var(--accent)]'}`}
                             >
                                 {item.name}
                                 <span className={`absolute -bottom-1 left-0 h-[2px] bg-[var(--accent)] transition-all ${isActive ? 'w-full' : 'w-0 group-hover/link:w-full'}`} />
@@ -58,19 +70,20 @@ const Navbar = () => {
                     })}
                 </div>
 
-                <div className="flex items-center gap-6">
+                <div className="flex items-center gap-4 sm:gap-6">
                     <div className="hidden sm:flex items-center gap-3">
                         <ThemeSwitcher />
                     </div>
                     {user ? (
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3 sm:gap-4">
                             <Link
                                 to={profilePath}
+                                onMouseEnter={() => prefetchRoute(profilePath)}
                                 className="group/profile relative p-1 bg-gradient-to-br from-[var(--accent)] to-indigo-500 rounded-2xl hover:scale-105 transition-all shadow-lg active:scale-95"
                                 title={user.name}
                             >
                                 <div className="bg-[var(--bg-card)] rounded-[0.9rem] p-0.5">
-                                    <div className="w-10 h-10 rounded-xl bg-[var(--bg-accent)] overflow-hidden flex items-center justify-center font-black text-xs text-[var(--accent)] uppercase tracking-tighter">
+                                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[var(--bg-accent)] overflow-hidden flex items-center justify-center font-black text-xs text-[var(--accent)] uppercase tracking-tighter">
                                         {user.avatar ? (
                                             <img src={user.avatar} alt="" className="w-full h-full object-cover" />
                                         ) : (
@@ -82,7 +95,7 @@ const Navbar = () => {
                             </Link>
                             <button
                                 onClick={handleLogout}
-                                className="p-3 bg-[var(--bg-accent)]/50 hover:bg-red-500/10 rounded-2xl text-[var(--text-muted)] hover:text-red-500 transition-all border border-[var(--text-muted)]/5 hover:border-red-500/20"
+                                className="p-2.5 sm:p-3 bg-[var(--bg-accent)]/50 hover:bg-red-500/10 rounded-2xl text-[var(--text-muted)] hover:text-red-500 transition-all border border-[var(--text-muted)]/5 hover:border-red-500/20"
                                 title="Log Out"
                                 aria-label="Log Out"
                             >
@@ -92,15 +105,16 @@ const Navbar = () => {
                     ) : (
                         <Link
                             to="/login"
-                            className="px-8 py-3.5 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black text-[0.65rem] uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-xl"
+                            onMouseEnter={() => prefetchRoute('/login')}
+                            className="px-6 sm:px-8 py-3 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black text-[0.65rem] uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-xl"
                         >
-                            Initialize
+                            Sign In
                         </Link>
                     )}
 
                     <button
                         onClick={() => setMobileOpen(!mobileOpen)}
-                        className="md:hidden p-3 bg-[var(--bg-accent)]/60 rounded-2xl text-[var(--text-main)] border border-[var(--border-color)]"
+                        className="md:hidden p-2.5 bg-[var(--bg-accent)]/60 rounded-2xl text-[var(--text-main)] border border-[var(--border-color)]"
                         aria-label="Toggle Menu"
                     >
                         {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -117,7 +131,7 @@ const Navbar = () => {
                                 key={item.path}
                                 to={item.path}
                                 onClick={() => setMobileOpen(false)}
-                                className={`px-4 py-2.5 rounded-xl text-[0.65rem] font-black uppercase tracking-widest ${isActive ? 'bg-[var(--accent)] text-[var(--accent-text)]' : 'text-[var(--text-main)] hover:bg-[var(--bg-accent)]/40'}`}
+                                className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest ${isActive ? 'bg-[var(--accent)] text-[var(--accent-text)]' : 'text-[var(--text-main)] hover:bg-[var(--bg-accent)]/40'}`}
                             >
                                 {item.name}
                             </Link>

@@ -28,6 +28,11 @@ const PRESETS = {
 const EMPTY_DIET = { macros: { protein: 0, carbs: 0, fats: 0 }, meals: [], caloriesGoal: 2000 };
 const EMPTY_WORKOUT = { activity: [], dailyGoal: 500 };
 
+const getLocalDateKey = () => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
 const PLAN_CONFIG = {
     fat_loss: {
         label: 'Fat Loss',
@@ -97,7 +102,8 @@ const Wellness = () => {
     const loadToday = useCallback(async ({ signal, force = false } = {}) => {
         setFetchError(null);
         try {
-            const { data } = await cachedGet('/wellness/today', { ttlMs: 30000, signal, force });
+            const dateKey = getLocalDateKey();
+            const { data } = await cachedGet('/wellness/today', { params: { date: dateKey }, ttlMs: 30000, signal, force });
             setWellnessData({
                 diet: data.diet || EMPTY_DIET,
                 workout: data.workout || EMPTY_WORKOUT
@@ -129,7 +135,7 @@ const Wellness = () => {
         if (mutating) return;
         setMutating(true);
         try {
-            const { data } = await api.post('/wellness/diet', meal);
+            const { data } = await api.post('/wellness/diet', { ...meal, dateKey: getLocalDateKey() });
             invalidateApiCache('/wellness/today');
             setWellnessData((prev) => ({ ...prev, diet: data || prev.diet }));
             showNotice('success', `Logged ${meal.name}`);
@@ -144,7 +150,7 @@ const Wellness = () => {
         if (mutating) return;
         setMutating(true);
         try {
-            const { data } = await api.post('/wellness/workout', workout);
+            const { data } = await api.post('/wellness/workout', { ...workout, dateKey: getLocalDateKey() });
             invalidateApiCache('/wellness/today');
             setWellnessData((prev) => ({ ...prev, workout: data || prev.workout }));
             showNotice('success', `Logged ${workout.type}`);
@@ -159,7 +165,7 @@ const Wellness = () => {
         if (mutating) return;
         setMutating(true);
         try {
-            const { data } = await api.delete(`/wellness/diet/${id}`);
+            const { data } = await api.delete(`/wellness/diet/${id}`, { params: { date: getLocalDateKey() } });
             invalidateApiCache('/wellness/today');
             setWellnessData((prev) => ({ ...prev, diet: data || prev.diet }));
         } catch (error) {
@@ -173,7 +179,7 @@ const Wellness = () => {
         if (mutating) return;
         setMutating(true);
         try {
-            const { data } = await api.delete(`/wellness/workout/${id}`);
+            const { data } = await api.delete(`/wellness/workout/${id}`, { params: { date: getLocalDateKey() } });
             invalidateApiCache('/wellness/today');
             setWellnessData((prev) => ({ ...prev, workout: data || prev.workout }));
         } catch (error) {
@@ -197,7 +203,7 @@ const Wellness = () => {
 
         setMutating(true);
         try {
-            const { data } = await api.post('/wellness/diet', meal);
+            const { data } = await api.post('/wellness/diet', { ...meal, dateKey: getLocalDateKey() });
             invalidateApiCache('/wellness/today');
             setWellnessData((prev) => ({ ...prev, diet: data || prev.diet }));
             setShowAddMeal(false);
@@ -222,7 +228,7 @@ const Wellness = () => {
 
         setMutating(true);
         try {
-            const { data } = await api.post('/wellness/workout', workout);
+            const { data } = await api.post('/wellness/workout', { ...workout, dateKey: getLocalDateKey() });
             invalidateApiCache('/wellness/today');
             setWellnessData((prev) => ({ ...prev, workout: data || prev.workout }));
             setShowAddWorkout(false);

@@ -284,11 +284,18 @@ const DoctorSearch = () => {
                         {filteredDoctors.map((doctor) => (
                             <div key={doctor._id} className="group p-0.5 rounded-[3.1rem] bg-gradient-to-br from-white/15 to-transparent hover:from-[var(--accent)]/40 transition-all duration-500 shadow-2xl">
                                 <div className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[3rem] p-8 h-full flex flex-col items-start relative overflow-hidden">
-                                    {/* Explicit Unverified / Demo Tag */}
-                                    <div className="mb-4 inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full">
-                                        <AlertTriangle className="w-3 h-3 text-amber-500" />
-                                        <span className="text-[0.6rem] font-black text-amber-500 uppercase tracking-widest">Unverified • Demo Listing</span>
-                                    </div>
+                                    {/* Verification status badge */}
+                                    {doctor.isApproved ? (
+                                        <div className="mb-4 inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full">
+                                            <CheckCircle className="w-3 h-3 text-emerald-500" />
+                                            <span className="text-[0.6rem] font-black text-emerald-500 uppercase tracking-widest">Verified Specialist</span>
+                                        </div>
+                                    ) : (
+                                        <div className="mb-4 inline-flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full">
+                                            <AlertTriangle className="w-3 h-3 text-amber-500" />
+                                            <span className="text-[0.6rem] font-black text-amber-500 uppercase tracking-widest">Unverified • Pending Review</span>
+                                        </div>
+                                    )}
 
                                     <div className="flex items-center gap-5 mb-8 w-full">
                                         <div className="w-16 h-16 shrink-0 rounded-2xl bg-[var(--bg-accent)]/50 flex items-center justify-center border border-[var(--border-color)]">
