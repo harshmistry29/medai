@@ -1,15 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
     Mail, Lock, Loader2, Activity, UserCircle, Stethoscope,
-    IndianRupee, Briefcase, MapPin, ShieldCheck, AlertCircle
+    IndianRupee, Briefcase, MapPin, ShieldCheck, AlertCircle, Eye, EyeOff
 } from 'lucide-react';
 import useStore, { getHomeRouteForRole } from '../store/useStore';
+import SocialAuthButtons from '../components/SocialAuthButtons';
+
+const getPasswordStrength = (pw) => {
+    if (!pw) return { score: 0, label: '', color: 'bg-[var(--border-color)]' };
+    let score = 0;
+    if (pw.length >= 8) score += 1;
+    if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score += 1;
+    if (/\d/.test(pw)) score += 1;
+    if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 12) score += 1;
+
+    if (score <= 1) return { score: 1, label: 'Weak', color: 'bg-red-500' };
+    if (score === 2) return { score: 2, label: 'Fair', color: 'bg-amber-500' };
+    if (score === 3) return { score: 3, label: 'Good', color: 'bg-blue-500' };
+    return { score: 4, label: 'Strong', color: 'bg-emerald-500' };
+};
 
 const Register = () => {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
     const [role, setRole] = useState('patient');
 
     const [specialty, setSpecialty] = useState('');
@@ -26,6 +42,8 @@ const Register = () => {
     useEffect(() => {
         clearError();
     }, [clearError]);
+
+    const strength = useMemo(() => getPasswordStrength(password), [password]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -61,42 +79,44 @@ const Register = () => {
             style={{ backgroundImage: 'radial-gradient(circle at 80% 15%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 50%)' }}
         >
             <div className="w-full max-w-lg bg-[var(--bg-card)] border border-[var(--border-color)] rounded-[2.5rem] p-8 sm:p-10 shadow-2xl transition-all my-8">
-                <div className="text-center mb-8">
-                    <Link to="/" className="inline-flex items-center gap-3 mb-5 group">
+                <div className="text-center mb-7">
+                    <Link to="/" className="inline-flex items-center gap-3 mb-4 group">
                         <div className="bg-gradient-to-br from-[var(--accent)] to-indigo-500 p-2.5 rounded-2xl shadow-lg group-hover:rotate-12 transition-transform">
                             <Activity className="text-white w-6 h-6" />
                         </div>
                         <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter italic">MED<span className="text-[var(--accent)]">AI</span></span>
                     </Link>
                     <h1 className="text-3xl font-black text-[var(--text-main)] tracking-tight">Create Your Account</h1>
-                    <p className="text-[var(--text-muted)] mt-2 text-sm font-medium">Join MedAI as a patient or healthcare specialist.</p>
+                    <p className="text-[var(--text-muted)] mt-1.5 text-sm font-medium">Join MedAI as a patient or healthcare specialist.</p>
                 </div>
 
                 {displayError && (
-                    <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-2xl text-xs font-bold mb-6 flex items-center gap-2.5">
+                    <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-2xl text-xs font-bold mb-5 flex items-center gap-2.5">
                         <AlertCircle size={16} className="shrink-0" />
                         <span>{displayError}</span>
                     </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <div className="flex gap-3 p-1.5 bg-[var(--bg-accent)]/50 border border-[var(--border-color)] rounded-2xl mb-6">
-                        <button
-                            type="button"
-                            onClick={() => setRole('patient')}
-                            className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${role === 'patient' ? 'bg-[var(--text-main)] text-[var(--bg-page)] shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
-                        >
-                            Patient
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setRole('doctor')}
-                            className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${role === 'doctor' ? 'bg-[var(--text-main)] text-[var(--bg-page)] shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
-                        >
-                            Doctor
-                        </button>
-                    </div>
+                <div className="flex gap-3 p-1.5 bg-[var(--bg-accent)]/50 border border-[var(--border-color)] rounded-2xl mb-5">
+                    <button
+                        type="button"
+                        onClick={() => setRole('patient')}
+                        className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${role === 'patient' ? 'bg-[var(--text-main)] text-[var(--bg-page)] shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                    >
+                        Patient
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setRole('doctor')}
+                        className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${role === 'doctor' ? 'bg-[var(--text-main)] text-[var(--bg-page)] shadow-lg' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                    >
+                        Doctor
+                    </button>
+                </div>
 
+                <SocialAuthButtons mode="register" role={role} />
+
+                <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-1.5">
                         <label className="text-xs font-bold text-[var(--text-muted)] block uppercase tracking-wider">Full Name</label>
                         <div className="relative">
@@ -131,24 +151,47 @@ const Register = () => {
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-xs font-bold text-[var(--text-muted)] block uppercase tracking-wider">Password (min 8 chars)</label>
+                        <div className="flex items-center justify-between">
+                            <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Password (min 8 chars)</label>
+                            {password && (
+                                <span className="text-[11px] font-bold text-[var(--text-muted)]">{strength.label}</span>
+                            )}
+                        </div>
                         <div className="relative">
                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size={18} />
                             <input
-                                type="password"
+                                type={showPassword ? 'text' : 'password'}
                                 autoComplete="new-password"
                                 required
                                 minLength={8}
-                                className="w-full pl-11 pr-4 py-3.5 bg-[var(--bg-accent)]/30 border border-[var(--border-color)] rounded-2xl focus:ring-2 focus:ring-[var(--accent)]/50 focus:outline-none transition-all text-[var(--text-main)] text-sm font-medium placeholder:text-[var(--text-muted)]/50"
+                                className="w-full pl-11 pr-11 py-3.5 bg-[var(--bg-accent)]/30 border border-[var(--border-color)] rounded-2xl focus:ring-2 focus:ring-[var(--accent)]/50 focus:outline-none transition-all text-[var(--text-main)] text-sm font-medium placeholder:text-[var(--text-muted)]/50"
                                 placeholder="••••••••"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword((prev) => !prev)}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                            >
+                                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
                         </div>
+                        {password && (
+                            <div className="grid grid-cols-4 gap-1.5 pt-1">
+                                {[1, 2, 3, 4].map((step) => (
+                                    <div
+                                        key={step}
+                                        className={`h-1.5 rounded-full transition-colors ${step <= strength.score ? strength.color : 'bg-[var(--border-color)]/50'}`}
+                                    />
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     {role === 'doctor' && (
-                        <div className="space-y-5 pt-5 border-t border-[var(--border-color)]/50">
+                        <div className="space-y-4 pt-5 border-t border-[var(--border-color)]/50">
                             <div className="flex items-center gap-2 text-[var(--accent)]">
                                 <Stethoscope size={18} />
                                 <span className="text-xs font-black uppercase tracking-wider">Clinical Credentials</span>
@@ -253,13 +296,13 @@ const Register = () => {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-[var(--text-main)] text-[var(--bg-page)] hover:opacity-90 active:scale-[0.99] font-black py-4 rounded-2xl transition-all flex items-center justify-center space-x-2 disabled:opacity-50 shadow-xl mt-6 uppercase tracking-wider text-xs"
+                        className="w-full bg-[var(--text-main)] text-[var(--bg-page)] hover:opacity-90 active:scale-[0.99] font-black py-4 rounded-2xl transition-all flex items-center justify-center space-x-2 disabled:opacity-50 shadow-xl mt-4 uppercase tracking-wider text-xs"
                     >
                         {loading ? <Loader2 className="animate-spin" size={20} /> : <span>Create Account</span>}
                     </button>
                 </form>
 
-                <p className="text-center text-[var(--text-muted)] text-sm mt-8">
+                <p className="text-center text-[var(--text-muted)] text-sm mt-7">
                     Already have an account? <Link to="/login" className="text-[var(--accent)] font-bold hover:underline">Sign In</Link>
                 </p>
             </div>

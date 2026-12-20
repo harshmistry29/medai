@@ -16,6 +16,7 @@ const { TTLCache } = require('../utils/cache');
 const { createRateLimiter } = require('../middleware/rateLimit');
 const { detectEmergencySymptoms, detectEmergencyText, _internal: mlInternal } = require('../utils/aiPredictor');
 const { _internal: geminiInternal } = require('../utils/gemini');
+const oauth = require('../utils/oauth');
 const appointmentsRouter = require('../routes/appointments');
 const healthRouter = require('../routes/health');
 
@@ -156,6 +157,48 @@ test('gemini helpers: classifyGeminiError distinguishes missing_key, invalid_key
     assert.equal(geminiInternal.classifyGeminiError(new Error('[403] PERMISSION_DENIED API_KEY_INVALID')), 'invalid_key');
     assert.equal(geminiInternal.classifyGeminiError(new Error('[429] RESOURCE_EXHAUSTED quota')), 'quota');
     assert.equal(geminiInternal.classifyGeminiError(new Error('Request id 14032 failed unexpectedly')), 'fatal');
+});
+
+test('oauth helpers: detects configured providers and builds valid auth URLs', () => {
+    const prev = {
+        GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+        GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+        FACEBOOK_APP_ID: process.env.FACEBOOK_APP_ID,
+        FACEBOOK_APP_SECRET: process.env.FACEBOOK_APP_SECRET,
+        CLIENT_URL: process.env.CLIENT_URL
+    };
+
+    try {
+        delete process.env.GOOGLE_CLIENT_ID;
+        delete process.env.GOOGLE_CLIENT_SECRET;
+        delete process.env.FACEBOOK_APP_ID;
+        delete process.env.FACEBOOK_APP_SECRET;
+        assert.deepEqual(oauth.getConfiguredProviders(), { google: false, facebook: false });
+
+        process.env.GOOGLE_CLIENT_ID = 'test-google-id';
+        process.env.GOOGLE_CLIENT_SECRET = 'test-google-secret';
+        process.env.FACEBOOK_APP_ID = 'test-fb-id';
+        process.env.FACEBOOK_APP_SECRET = 'test-fb-secret';
+        process.env.CLIENT_URL = 'https://medai.example.com/, https://localhost:5173';
+
+        assert.deepEqual(oauth.getConfiguredProviders(), { google: true, facebook: true });
+        assert.equal(oauth.getPrimaryClientOrigin(), 'https://medai.example.com');
+
+        const gUrl = new URL(oauth.buildGoogleAuthUrl({ state: 'abc123', redirectUri: 'https://api.example.com/cb' }));
+        assert.equal(gUrl.hostname, 'accounts.google.com');
+        assert.equal(gUrl.searchParams.get('state'), 'abc123');
+        assert.equal(gUrl.searchParams.get('client_id'), 'test-google-id');
+
+        const fUrl = new URL(oauth.buildFacebookAuthUrl({ state: 'xyz789', redirectUri: 'https://api.example.com/cb' }));
+        assert.equal(fUrl.hostname, 'www.facebook.com');
+        assert.equal(fUrl.searchParams.get('state'), 'xyz789');
+        assert.equal(fUrl.searchParams.get('client_id'), 'test-fb-id');
+    } finally {
+        for (const [k, v] of Object.entries(prev)) {
+            if (v === undefined) delete process.env[k];
+            else process.env[k] = v;
+        }
+    }
 });
 
 test('aiPredictor enrichPrediction: uses real score & returns topPredictions', () => {

@@ -8,6 +8,7 @@ import Home from './pages/Home';
 
 const Login = lazy(routePreloaders['/login']);
 const Register = lazy(routePreloaders['/register']);
+const OAuthCallback = lazy(routePreloaders['/oauth/callback']);
 const AISymptomCheck = lazy(routePreloaders['/ai-check']);
 const DoctorSearch = lazy(routePreloaders['/doctors']);
 const Dashboard = lazy(routePreloaders['/dashboard']);
@@ -83,6 +84,7 @@ const App = () => {
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
             <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+            <Route path="/oauth/callback" element={<OAuthCallback />} />
 
             {/* Patient Routes */}
             <Route path="/ai-check" element={<RoleRoute allowedRoles={['patient']}><AISymptomCheck /></RoleRoute>} />
