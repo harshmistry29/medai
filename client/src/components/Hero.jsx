@@ -32,7 +32,7 @@ const Hero = () => {
                         </h1>
 
                         <p className="text-xl md:text-2xl text-[var(--text-muted)] mb-12 max-w-xl leading-relaxed font-medium opacity-85">
-                            Experience medical-grade AI diagnostics and elite specialist coordination in one unified ecosystem.
+                            Symptom screening, vitals tracking, daily wellness planning, and doctor booking in one focused health portal.
                         </p>
 
                         <div className="flex flex-wrap gap-6 text-sm">
@@ -40,22 +40,22 @@ const Hero = () => {
                                 onClick={() => navigate('/ai-check')}
                                 className="px-10 py-5 bg-[var(--accent)] text-[var(--accent-text)] rounded-[1.5rem] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 flex items-center gap-3 shadow-2xl shadow-[var(--accent)]/30 group"
                             >
-                                Start Analysis <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                Check Symptoms <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                             </button>
                             <button
                                 onClick={() => navigate('/doctors')}
                                 className="px-10 py-5 bg-[var(--bg-card)] text-[var(--text-main)] rounded-[1.5rem] font-black uppercase tracking-widest transition-all border border-[var(--border-color)] hover:bg-[var(--bg-accent)] flex items-center gap-3 shadow-xl"
                             >
-                                Secure a Specialist
+                                Find a Doctor
                             </button>
                         </div>
 
-                        {/* Social Proof / Metrics */}
-                        <div className="mt-20 pt-10 border-t border-[var(--border-color)]/50 grid grid-cols-3 gap-12">
+                        {/* Real Platform Capabilities */}
+                        <div className="mt-20 pt-10 border-t border-[var(--border-color)]/50 grid grid-cols-3 gap-6 sm:gap-12">
                             {[
-                                { label: 'Active Users', val: '50K+' },
-                                { label: 'Verified MDs', val: '1.2K' },
-                                { label: 'Sync Rate', val: '99.8%' }
+                                { label: 'Tracked Symptoms', val: '132' },
+                                { label: 'Screened Conditions', val: '41' },
+                                { label: 'Top Differential', val: 'Top 3' }
                             ].map((s, i) => (
                                 <div key={i} className="group">
                                     <div className="text-3xl font-black text-[var(--text-main)] mb-1 group-hover:text-[var(--accent)] transition-colors tracking-tighter">{s.val}</div>
@@ -80,29 +80,29 @@ const Hero = () => {
                                 <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-page)] via-transparent to-transparent opacity-65" />
                                 <div className="absolute inset-0 bg-gradient-to-tr from-[var(--accent)]/10 via-transparent to-transparent" />
 
-                                {/* Floating Overlay UI: Health Index */}
+                                {/* Floating Overlay UI: Health Summary */}
                                 <div className="absolute top-8 left-8 p-5 bg-[var(--bg-card)]/85 backdrop-blur-md rounded-3xl border border-white/15 shadow-2xl">
                                     <div className="flex items-center gap-4">
                                         <div className="relative">
-                                            <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-500 tracking-tighter font-black text-xs border border-emerald-500/30">98%</div>
+                                            <div className="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-500 tracking-tighter font-black text-xs border border-emerald-500/30">ML</div>
                                             <div className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 rounded-full animate-ping" />
                                         </div>
                                         <div>
-                                            <div className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-widest opacity-80 mb-0.5">VITALITY INDEX</div>
-                                            <div className="text-xs font-black text-[var(--text-main)] italic uppercase tracking-tighter">OPTIMAL PROTOCOL</div>
+                                            <div className="text-[0.6rem] font-black text-[var(--text-muted)] uppercase tracking-widest opacity-80 mb-0.5">TRIAGE ENGINE</div>
+                                            <div className="text-xs font-black text-[var(--text-main)] uppercase tracking-tight">TOP-3 SCREENING</div>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Floating Overlay UI: Neural Link */}
+                                {/* Floating Overlay UI: Symptom Check */}
                                 <div className="absolute bottom-8 right-8 left-8 p-6 bg-black/70 backdrop-blur-md rounded-[2.5rem] border border-white/10 shadow-2xl">
                                     <div className="flex items-start gap-4">
                                         <div className="bg-[var(--accent)]/20 p-4 rounded-2xl w-fit border border-[var(--accent)]/30">
                                             <Brain className="text-[var(--accent)] w-6 h-6" />
                                         </div>
                                         <div className="flex-1">
-                                            <h4 className="text-white font-black text-lg mb-1 tracking-tighter italic">NEURAL DIAGNOSTICS</h4>
-                                            <p className="text-white/60 text-[10px] leading-relaxed font-bold uppercase tracking-widest">Biometric Synthesis Active</p>
+                                            <h4 className="text-white font-black text-lg mb-1 tracking-tight italic">SYMPTOM SCREENING</h4>
+                                            <p className="text-white/70 text-[10px] leading-relaxed font-bold uppercase tracking-widest">Informational Aid • Consult a Doctor</p>
                                             <div className="mt-4 h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
                                                 <div className="h-full bg-gradient-to-r from-[var(--accent)] to-purple-500 w-[75%]" />
                                             </div>

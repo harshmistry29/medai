@@ -5,7 +5,7 @@ const DiagnosticLog = require('../models/DiagnosticLog');
 const HealthProfile = require('../models/HealthProfile');
 const { protect } = require('../middleware/auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
-const { talkToAI, streamGemini } = require('../utils/gemini');
+const { talkToAI, streamGemini, getGeminiStatus, classifyGeminiError } = require('../utils/gemini');
 const { getPrediction, detectEmergencyText } = require('../utils/aiPredictor');
 const { TTLCache } = require('../utils/cache');
 const { isValidObjectId } = require('../utils/validators');
@@ -23,18 +23,57 @@ const faqCache = new TTLCache({ maxSize: 150, defaultTtlMs: 30 * 60 * 1000 });
 const hashKey = (value) => crypto.createHash('sha1').update(String(value)).digest('hex');
 
 const getClientErrorMessage = (error) => {
-    const message = String(error?.message || 'AI provider failed');
-    if (message.includes('429') || message.toLowerCase().includes('quota')) {
-        return 'Gemini API free-tier rate limit reached. Please wait a few seconds and try again.';
+    const kind = classifyGeminiError(error);
+    if (kind === 'missing_key') {
+        return 'GEMINI_API_KEY is not configured on the backend server. Add it to your host Environment Variables (or server/.env locally) and restart.';
     }
-    if (message.includes('API key') || message.includes('403') || message.includes('401')) {
-        return 'Gemini API authentication failed. Please check GEMINI_API_KEY in server/.env.';
+    if (kind === 'quota') {
+        return 'Gemini API rate limit reached. Please wait a few seconds and try again.';
     }
-    if (message.includes('fetch failed') || message.includes('ENOTFOUND') || message.includes('ECONN')) {
-        return 'Cloud AI network request failed. Please verify internet connectivity and try again.';
+    if (kind === 'invalid_key') {
+        return 'Gemini API key was rejected (401/403). Verify GEMINI_API_KEY in your backend host Environment Variables and ensure it has no IP/referrer restrictions.';
+    }
+    if (kind === 'model_unavailable') {
+        return 'Configured Gemini model is unavailable. Set GEMINI_MODELS=gemini-2.5-flash,gemini-flash-lite-latest,gemini-flash-latest on the backend.';
+    }
+    if (kind === 'transient') {
+        return 'Cloud AI network request failed or timed out. Please try again shortly.';
     }
     return 'Cloud AI failed to respond. Please try again shortly.';
 };
+
+// @desc    Check Gemini configuration (and optionally probe live connectivity)
+// @route   GET /api/ai/status?probe=true
+router.get('/status', protect, aiRateLimit, async (req, res) => {
+    const status = getGeminiStatus();
+    if (!status.configured) {
+        return res.status(503).json({
+            ok: false,
+            reason: 'missing_key',
+            ...status
+        });
+    }
+
+    if (String(req.query.probe || '').toLowerCase() !== 'true') {
+        return res.json({ ok: true, ...status });
+    }
+
+    try {
+        const result = await talkToAI('Reply with OK.', 'OK', false, null, { maxTokens: 8 });
+        return res.json({
+            ok: true,
+            activeModel: result.model,
+            ...status
+        });
+    } catch (error) {
+        return res.status(502).json({
+            ok: false,
+            reason: classifyGeminiError(error),
+            message: getClientErrorMessage(error),
+            ...status
+        });
+    }
+});
 
 const getVitalsContext = async (user) => {
     if (user?.role !== 'patient') return '';

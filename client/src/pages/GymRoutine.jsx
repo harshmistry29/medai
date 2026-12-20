@@ -46,11 +46,14 @@ const GymRoutine = () => {
         setSavingWorkout(true);
         setSaveError(null);
         try {
+            const now = new Date();
+            const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
             await api.post('/wellness/workout', {
                 type: 'Guided Gym Routine',
                 duration: 35,
                 caloriesBurned: 260,
-                intensity: 'High'
+                intensity: 'High',
+                dateKey
             });
             invalidateApiCache('/wellness/today');
             setSavedWorkout(true);

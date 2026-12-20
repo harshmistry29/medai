@@ -9,23 +9,23 @@ const Home = () => {
     const features = [
         {
             icon: <Brain className="w-8 h-8 text-blue-400" />,
-            title: 'AI Analysis',
-            desc: 'Instant symptom checking using medical-grade AI algorithms.'
+            title: 'Symptom Screening',
+            desc: 'Get top-3 differential matches across 41 conditions from 132 symptoms with precautions and history.'
         },
         {
             icon: <Calendar className="w-8 h-8 text-purple-400" />,
             title: 'Easy Booking',
-            desc: 'Quick and seamless appointment scheduling with top specialists.'
+            desc: 'Schedule video or in-person appointments with live slot availability and digital prescriptions.'
         },
         {
             icon: <ShieldCheck className="w-8 h-8 text-emerald-400" />,
-            title: 'Secure & Private',
-            desc: 'Your medical data is encrypted and completely private with us.'
+            title: 'Role-Based Privacy',
+            desc: 'Doctors only access vitals for patients who have booked with them. Sessions use HttpOnly cookies.'
         },
         {
             icon: <Zap className="w-8 h-8 text-orange-400" />,
-            title: 'Real-time Chat',
-            desc: 'Instant responses to your health queries with our MediBot.'
+            title: 'Streaming MediBot',
+            desc: 'Fast Gemini-powered health guidance with emergency red-flag alerts and vitals context.'
         }
     ];
 
@@ -76,10 +76,10 @@ const Home = () => {
             <section className="px-6 py-20">
                 <div className="max-w-7xl mx-auto rounded-[3rem] p-16 md:p-24 bg-gradient-to-br from-[var(--bg-card)] via-[var(--bg-card)] to-[var(--accent)]/10 border border-[var(--border-color)] relative overflow-hidden text-center shadow-2xl">
                     <div className="relative z-10 max-w-3xl mx-auto">
-                        <h2 className="text-4xl md:text-6xl font-black text-[var(--text-main)] mb-8 tracking-tighter">READY TO SYNC YOUR DATA?</h2>
-                        <p className="text-xl text-[var(--text-muted)] mb-12 font-medium opacity-80">Join the thousands who have already optimized their healthcare trajectory.</p>
+                        <h2 className="text-4xl md:text-6xl font-black text-[var(--text-main)] mb-8 tracking-tighter">READY TO GET STARTED?</h2>
+                        <p className="text-xl text-[var(--text-muted)] mb-12 font-medium opacity-80">Create your free patient or doctor account to track vitals, screen symptoms, and manage visits.</p>
                         <button onClick={() => navigate('/register')} className="px-12 py-6 bg-[var(--text-main)] text-[var(--bg-page)] rounded-2xl font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl">
-                            INITIALIZE ACCOUNT
+                            Create Free Account
                         </button>
                     </div>
                 </div>
@@ -91,23 +91,23 @@ const Home = () => {
                     <div className="grid md:grid-cols-4 gap-12 mb-20">
                         <div className="col-span-2">
                             <span className="text-3xl font-black text-[var(--text-main)] tracking-tighter mb-6 block">MED<span className="text-[var(--accent)]">AI</span></span>
-                            <p className="text-[var(--text-muted)] max-w-xs font-medium opacity-70">The world's first decentralized medical intelligence ecosystem. Designed for the proactive human.</p>
+                            <p className="text-[var(--text-muted)] max-w-sm font-medium opacity-75">Informational health screening, personal vitals tracking, and appointment management. Not a substitute for professional medical diagnosis or emergency care.</p>
                         </div>
                         <div className="space-y-4">
-                            <h4 className="text-xs font-black text-[var(--text-main)] uppercase tracking-[0.2em] mb-6">Protocols</h4>
-                            <Link to="/ai-check" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Neural Check</Link>
-                            <Link to="/doctors" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Specialist Sync</Link>
+                            <h4 className="text-xs font-black text-[var(--text-main)] uppercase tracking-[0.2em] mb-6">Features</h4>
+                            <Link to="/ai-check" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Symptom Check</Link>
+                            <Link to="/doctors" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Find a Doctor</Link>
                             <Link to="/wellness" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Wellness Hub</Link>
                         </div>
                         <div className="space-y-4">
-                            <h4 className="text-xs font-black text-[var(--text-main)] uppercase tracking-[0.2em] mb-6">Workspace</h4>
+                            <h4 className="text-xs font-black text-[var(--text-main)] uppercase tracking-[0.2em] mb-6">Account</h4>
                             <Link to="/dashboard" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Dashboard</Link>
                             <Link to="/gym" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Gym Routine</Link>
-                            <Link to="/login" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Portal Login</Link>
+                            <Link to="/login" className="block text-sm text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors font-bold">Sign In</Link>
                         </div>
                     </div>
                     <div className="pt-10 border-t border-[var(--border-color)]/30 flex flex-col md:flex-row justify-between items-center gap-6">
-                        <p className="text-[var(--text-muted)] text-[0.65rem] font-black uppercase tracking-widest opacity-50">&copy; 2026 MedAI Intelligence Systems. v1.0.4-beta</p>
+                        <p className="text-[var(--text-muted)] text-[0.65rem] font-black uppercase tracking-widest opacity-60">&copy; 2026 MedAI+ • Educational &amp; Informational Health Platform</p>
                         <div className="flex gap-8">
                             <Zap className="text-[var(--text-muted)] opacity-30 hover:opacity-100 transition-opacity" size={20} />
                             <ShieldCheck className="text-[var(--text-muted)] opacity-30 hover:opacity-100 transition-opacity" size={20} />

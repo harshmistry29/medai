@@ -7,7 +7,7 @@ const themes = [
     { id: 'midnight', name: 'Black & Yellow', colors: ['#09090B', '#1B1B20', '#FACC15'] },
     { id: 'noir', name: 'Brutalist Paper', colors: ['#FFFBEB', '#111827', '#FFD33D'] },
     { id: 'cloud', name: 'Soft Cloud', colors: ['#F6F8FB', '#FFFFFF', '#8FA3CC'] },
-    { id: 'forest', name: 'Forest Clay', colors: ['#1E2D2F', '#3A5A40', '#A3B18A'] },
+    { id: 'forest', name: 'Forest Clay', colors: ['#F2F2EB', '#FFFFFF', '#2F5D50'] },
     { id: 'arctic', name: 'Arctic Blue', colors: ['#F8FAFC', '#FFFFFF', '#1E40AF'] },
     { id: 'neutral', name: 'Neutral', colors: ['#FFFFFF', '#FAFAFA', '#262626'] }
 ];
